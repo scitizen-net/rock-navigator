@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Rock Navigator</title>
+<style>
+:root{color-scheme:dark;--bg:#071019;--box:#0d1b27;--line:#1f3a4c;--text:#e6f0f6;--dim:#93adbf;--go:#65e3cf;--good:#4de678;--warn:#ffcd46;--bad:#ff6a60;--base:#bea0ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:17px;margin:0 8px 0 0}
+h2{font-size:15px;margin:0}
+main{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) minmax(360px,440px)}
+#view{position:relative;min-height:320px}
+#filter{position:absolute;left:12px;top:12px;display:flex;gap:12px;align-items:center}
+nav{border-right:1px solid var(--line);overflow:auto;padding:12px 10px}
+.map{padding:8px 10px;border-radius:6px;margin:8px 0 0;background:var(--box);border-color:var(--line)}
+.map.on{border-color:var(--go);background:#123038}.map small{display:block;color:var(--dim)}
+#tools{display:grid;gap:6px;margin:14px 0 0}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#side{border-left:1px solid var(--line);overflow:auto;padding:12px 14px}
+button,select,input,textarea{font:inherit;color:inherit;background:#122838;border:1px solid #2b5067;border-radius:6px;padding:6px 11px}
+button{cursor:pointer}button:hover{border-color:var(--go)}
+button.main{background:#12594f;border-color:var(--go)}
+button.danger:hover{border-color:var(--bad);color:var(--bad)}
+:focus-visible{outline:2px solid var(--go);outline-offset:1px}
+input,textarea{background:#091621;width:100%}input[type=checkbox]{width:auto}
+.size{display:flex;gap:8px;align-items:center;color:var(--text)}.hit{display:flex;gap:8px;align-items:center}.hit i{width:12px;height:12px;border-radius:6px;flex:none}.gap{flex:1}#find{width:280px}#maps select{width:100%}.dim{color:var(--dim)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#status{padding:7px 16px;background:#0a1721;border-bottom:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap}
+.stop{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--box)}
+.stop>.top{display:flex;gap:10px;align-items:center;padding:8px 10px}
+.num{min-width:14px;height:14px;border-radius:13px;font-size:11px;background:var(--go);color:#04211d;font-weight:700;display:grid;place-items:center}
+.house{width:17px;height:15px;background:var(--base);clip-path:polygon(50% 0%,100% 51.3%,84.1% 51.3%,84.1% 100%,61.4% 100%,61.4% 69.2%,38.6% 69.2%,38.6% 100%,15.9% 100%,15.9% 51.3%,0% 51.3%)}
+.away{white-space:nowrap;font-variant-numeric:tabular-nums}
+.do{display:flex;gap:8px;padding:0 10px 8px}.do .danger{margin-left:auto}
+.stop.next{border-color:var(--good)}
+.rock{border-top:1px solid var(--line);padding:7px 10px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;background:none;border-radius:0;border-width:1px 0 0}
+.rock:hover,.rock.on{background:#143043}
+.rock small{color:var(--dim);grid-column:1/-1}
+dialog{background:var(--box);color:var(--text);border:1px solid #2b5067;border-radius:10px;width:min(560px,94vw);padding:18px}
+dialog::backdrop{background:#0009}
+dialog form,.fields{display:grid;gap:10px;margin:12px 0}
+label{display:grid;gap:4px;color:var(--dim)}.check{display:flex;gap:8px;align-items:center;color:var(--text)}
+table{border-collapse:collapse;width:100%}td,th{padding:3px 6px;text-align:left;border-bottom:1px solid var(--line)}td.n{text-align:right;font-variant-numeric:tabular-nums}
+#pic{max-width:100%;max-height:44vh;border:1px solid var(--line);border-radius:6px;display:block}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#5a2420;border:1px solid var(--bad);padding:10px 16px;border-radius:8px;display:none;max-width:80vw}
+#toast.ok{background:#12453b;border-color:var(--go)}
+@media(max-width:900px){body{height:auto}main{display:block}#view{height:60vh}#side{border:0}}
+</style>
+<header>
+ <h1>Rock Navigator</h1>
+ <input id="find" type="search" placeholder="BEXALITE 700 20000" aria-label="Поиск">
+ <span class="gap"></span>
+ <button id="update" class="main" hidden></button>
+ <button id="route">Проложить маршрут</button>
+ <button id="skip">Следующий депозит</button>
+ <button id="add">Добавить депозит</button>
+ <button id="more">Настройки</button>
+</header>
+<div id="status"><span id="where"></span><span id="guide"></span><span id="err" style="color:var(--bad)"></span></div>
+<main>
+ <nav id="maps" aria-label="Карты"></nav>
+ <div id="view"><canvas id="c"></canvas><div id="filter"><select id="ore"></select><span class="check"><input id="good" type="checkbox">Q700+</span></div></div>
+ <div id="side"></div>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<script>
+'use strict'
+/*WORDS*/
+const T=s=>WORDS[s]||s
+const $=id=>document.getElementById(id)
+let S=null,seen='',seenMaps='',hits=null,picked=0,yaw=.6,pitch=.45,zoom=1,spots=[]
+function el(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){if(k=='class')e.className=props[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]);else e[k]=props[k]}e.append(...kids.filter(x=>x!=null&&x!==false&&x!==''));return e}
+const note=$('toast')
+function toast(t,ok){const b=note;($('dlg').open?$('dlg'):document.body).append(b);b.textContent=t;b.className=ok?'ok':'';b.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>b.style.display='none',5000)}
+async function post(path,body){try{const r=await fetch(path,{method:'POST',headers:{'X-Rock':'1'},body:JSON.stringify(body||{})});if(!r.ok){toast((await r.text()).trim());return false}await load();return true}catch(e){toast(T('Rock Navigator не отвечает. Запусти его ещё раз.'));return false}}
+const act=(d,x)=>post('/api/do',{do:d,...x})
+const far=m=>m<1000?Math.round(m)+T(' м'):m<100000?(m/1000).toFixed(1).replace('.',LANG=='en'?'.':',')+T(' км'):Math.round(m/1000)+T(' км')
+const num=(v,u)=>v<0||v==null?'?':String(v).replace('.',LANG=='en'?'.':',')+(u||'')
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(...a)
+const qColor=s=>{const q=Math.max(0,...(s.quality||[]));return q<=0?'#ecf4fa':q<500?'#d46a64':q<700?'#acb6be':q<1000?'#70de68':'#ffd032'}
+async function load(){try{const r=await fetch('/api/state');if(!r.ok)throw 0;S=await r.json();if(S.language!=LANG){location.reload();return}}catch(e){$('where').textContent=T('Rock Navigator закрыт. Запусти его ещё раз.');$('guide').textContent='';return}
+ const {now,age_seconds,position,view,guide,lines,...slow}=S;const key=JSON.stringify(slow)
+ top_();if(key!=seen){seen=key;const k=JSON.stringify([S.maps,S.map_id,S.shard_id]);if(k!=seenMaps){seenMaps=k;maps()}find()}near();draw()}
+function top_(){
+ $('where').textContent=S.status||[S.position&&S.zone,S.shard&&T('шард ')+S.shard].filter(Boolean).join(' · ')
+ $('guide').textContent=S.guiding?S.guide.title+' · '+(S.guide.text||''):''
+ $('err').textContent=S.error?T('База не сохраняется: ')+S.error:''
+ const F=S.settings.filter,ores=JSON.stringify([S.resources,F.ore]);if($('ore').of!=ores){$('ore').of=ores;$('ore').replaceChildren(...[...new Set(['',...S.resources,F.ore])].map(x=>el('option',{value:x,textContent:x||T('Все ресурсы')})))}
+ if(!find.t&&document.activeElement!=$('find'))$('find').value=S.find
+ $('ore').value=F.ore;$('good').checked=F.good
+ $('update').hidden=!S.update;$('update').textContent=T('Обновить до ')+S.update
+ $('route').textContent=S.routing?T('Убрать маршрут'):S.guiding?T('Отменить цель'):T('Проложить маршрут')
+}
+function maps(){const here=S.maps||[],cur=here.find(m=>m.id==S.map_id)
+ const list=el('select',{onchange:()=>act('map_open',{id:Number(list.value)})},cur?'':el('option',{value:'',textContent:'…'}),...here.map(m=>el('option',{value:m.id,textContent:m.name+(m.foreign?' · '+T('другой шард'):'')})));list.value=cur?cur.id:''
+ $('maps').replaceChildren(el('h2',{textContent:T('Карты'),style:'margin:0 0 10px'}),
+  here.length?list:'',...(cur?[cur].map(m=>el('div',{class:'map on'},el('small',{textContent:[T('точек ')+m.rocks,m.done?T('собрано ')+m.done:'',m.foreign?T('другой шард'):m.shard_id?'':T('шард не указан'),new Date(m.created).toLocaleDateString(LANG)].filter(Boolean).join(' · ')}),m.about?el('small',{textContent:m.about}):null)):[]),
+  S.map_id?'':el('p',{class:'dim',textContent:T('Здесь новое место. Карта появится с первым камнем.')}),
+  el('div',{id:'tools'},el('button',{textContent:T('Новая карта'),onclick:newMap}),
+   ...(S.map_id?[el('button',{textContent:T('Название и описание'),onclick:rename}),el('button',{textContent:T('Сохранить в файл'),onclick:save_})]:[]),
+   ...(cur&&S.shard_id&&cur.shard_id!=S.shard_id?[el('button',{textContent:T('Привязать к текущему шарду'),onclick:()=>ask(T('Привязать карту?'),T('Карта «')+cur.name+T('» будет показываться на шарде ')+S.shard+'.',T('Привязать'),()=>act('map_shard',{id:cur.id}))})]:[]),
+   el('button',{textContent:T('Загрузить из файла'),onclick:load_}),
+   ...(S.map_id?[el('button',{class:'danger',textContent:T('Очистить карту'),onclick:clear_}),el('button',{class:'danger',textContent:T('Удалить карту'),onclick:drop})]:[])))}
+const baseName=b=>!b.name||b.name=='База'?T('База'):b.name
+const byId=id=>(S.rocks||[]).find(r=>r.id==id)
+const label=r=>r.name||r.tag||T('Точка')
+function best(r){return(r.parts||[]).filter(p=>p.percent>0&&p.name&&!/inert/i.test(p.name)).sort((a,b)=>b.percent-a.percent).map(p=>p.name.replace(/ \((RAW|ORE)\)/i,'')+' '+(p.about?'≈ ':'')+num(p.percent,' %')).join(', ')}
+function rockRow(r){return el('button',{class:'rock'+(picked==r.id?' on':''),onclick:()=>openRock(r.id)},el('span',{textContent:label(r)}),el('span',{textContent:r.scu>=0?num(r.scu,' SCU'):r.mass>=0?num(r.mass,T(' кг')):''}),el('small',{textContent:[best(r),r.note].filter(Boolean).join(' · ')}))}
+// What is searched for, on all maps; without it the right side is that of the open map.
+let asked=0
+async function find(){const q=$('find').value.trim(),n=++asked;if(!q){hits=null;side();return}
+ try{const r=await (await fetch('/api/search?q='+encodeURIComponent(q))).json();if(n==asked){hits=r;side()}}catch(e){}}
+const hitRow=h=>el('button',{class:'rock'+(picked==h.rock?' on':''),onclick:async()=>{if(h.map==S.map_id||await act('map_open',{id:h.map}))openRock(h.rock)}},
+ el('span',{class:'hit'},el('i',{style:'background:'+qColor({quality:[h.quality]})}),h.name+(h.quality>0?' Q'+h.quality:'')+(h.count>1?' ×'+h.count:'')),el('span',{textContent:h.away>=0?far(h.away):''}),el('small',{textContent:(h.mass?num(h.mass,T(' кг'))+' · ':'')+h.place+(h.foreign?' · '+T('другой шард'):'')}))
+function side(){if(hits){$('side').replaceChildren(el('h2',{textContent:hits.length?T('Найдено ')+hits.length:T('Ничего не найдено'),style:'margin:0 0 10px'}),hits.length?el('div',{class:'stop'},...hits.map(hitRow)):'');return}
+ const p=S.plan||{},out=[]
+ const stops=p.stops||[]
+ out.push(el('div',{class:'row',style:'margin-bottom:10px'},el('h2',{textContent:stops.length?T('Депозитов ')+stops.length+(S.routing?T(' · путь ')+far(p.length):''):T('Депозитов нет')}),el('span',{class:'gap'})))
+ const b=S.base;if(b)out.push(el('div',{class:'stop',home:b},el('div',{class:'top'},el('span',{class:'house'}),el('span',{textContent:baseName(b)}),el('span',{class:'gap'}),el('span',{class:'away'})),el('div',{class:'do'},
+  el('button',{textContent:T('Лететь'),onclick:()=>act('to_base')}),el('button',{textContent:T('Переименовать'),onclick:()=>nameMap(T('Название базы'),baseName(b),null,name=>act('base_rename',{name}))}),el('button',{class:'danger',title:T('Удалить'),textContent:'✕',onclick:()=>ask(T('Удалить базу?'),baseName(b),T('Удалить'),()=>act('base_delete'))}))))
+ stops.forEach((s,i)=>out.push(el('div',{stop:s,class:'stop'+(i==p.target?' next':'')},
+  el('div',{class:'top'},el('span',{class:'num',style:'background:'+qColor(s)}),el('span',{textContent:s.title}),el('span',{class:'gap'}),el('span',{class:'away'})),el('div',{class:'do'},
+   el('button',{textContent:T('Лететь'),onclick:()=>act('go',{id:s.rocks[0]})}),el('button',{class:'danger',title:T('Удалить'),textContent:'✕',onclick:()=>ask(T('Удалить депозит?'),s.title+(s.rocks.length>1?T('. Все её камни: ')+s.rocks.length:''),T('Удалить'),()=>act('delete',{ids:s.rocks}))})),
+  ...s.rocks.map(byId).filter(Boolean).map(rockRow))))
+ const done=(S.rocks||[]).filter(r=>r.done)
+ if(done.length)out.push(el('div',{class:'stop past'},el('div',{class:'top'},el('span',{textContent:T('Собрано: ')+done.length})),...done.map(rockRow)))
+ $('side').replaceChildren(...out);near()}
+// The distance at every deposit, the nearest first; moves the rows only when the order changes.
+function near(){if(!S.position)return
+ for(const e of $('side').children)if(e.home)e.querySelector('.away').textContent=far(len(sub(e.home.pos,S.position)))
+ const rows=[...$('side').children].filter(e=>e.stop),after=rows.length?rows[rows.length-1].nextSibling:null
+ for(const e of rows){e.away=len(sub(e.stop.pos,S.position));e.querySelector('.away').textContent=far(e.away)}
+ const order=[...rows].sort((a,b)=>a.away-b.away)
+ if(order.some((e,i)=>e!=rows[i]))for(const e of order)$('side').insertBefore(e,after)}
+const closeD=()=>$('dlg').close()
+function dialog(title,...kids){const d=$('dlg');d.replaceChildren(el('div',{class:'row'},el('h2',{textContent:title}),el('span',{class:'gap'}),el('button',{textContent:T('Закрыть'),onclick:closeD})),...kids.filter(Boolean));if(!d.open)d.showModal()}
+function ask(title,text,yes,go){dialog(title,el('p',{textContent:text}),el('div',{class:'row'},el('button',{class:'danger',textContent:yes,onclick:async()=>{if(await go())closeD()}}),el('button',{textContent:T('Отмена'),onclick:closeD})))}
+$('dlg').addEventListener('close',()=>{picked=0;side();draw()})
+function openRock(id){const r=byId(id);if(!r)return;picked=id;side();draw()
+ const f={name:T('Название'),mass:T('Масса'),resistance:T('Сопротивление, %'),instability:T('Нестабильность'),scu:T('Объём, SCU'),note:T('Заметка')},inputs={}
+ const fields=Object.entries(f).map(([k,t])=>{const v=r[k];inputs[k]=el('input',{value:typeof v=='number'?(v<0?'':v):v||''});return el('label',{textContent:t},inputs[k])})
+ dialog(label(r),
+  r.image?el('img',{id:'pic',src:'/images/rock-'+r.id+'.png?'+Date.parse(r.last),alt:T('Снимок панели сканера')}):null,
+  (r.parts||[]).length?el('table',{},el('tr',{},...[T('Доля'),T('Руда'),T('Качество')].map(t=>el('th',{textContent:t}))),...r.parts.map(p=>el('tr',{},el('td',{class:'n',textContent:(p.about?'≈ ':'')+num(p.percent,' %')}),el('td',{textContent:p.name||'?'}),el('td',{class:'n',textContent:num(p.quality)})))):null,
+  el('p',{class:'dim',textContent:'x '+Math.round(r.pos[0])+' · y '+Math.round(r.pos[1])+' · z '+Math.round(r.pos[2])+T(' м, точность ±')+far(r.err)}),
+  el('details',{},el('summary',{textContent:T('Исправить')}),el('div',{class:'fields'},...fields,el('button',{textContent:T('Сохранить'),onclick:async()=>{const x={};for(const k in f){const t=inputs[k].value.trim();if(k=='name'||k=='note'){x[k]=t;continue}const v=t==''?-1:Number(t.replace(',','.'));if(isNaN(v)){toast(T('Не число: ')+f[k]);return}x[k]=v}if(await act('edit',{id,rock:x}))openRock(id)}}))),
+  el('div',{class:'row',style:'margin-top:12px'},el('button',{class:'main',textContent:T('Лететь сюда'),onclick:async()=>{if(await act('go',{id}))closeD()}}),
+   el('button',{textContent:r.done?T('Вернуть на карту'):T('Собрано'),onclick:async()=>{if(await act('done',{id,on:!r.done}))closeD()}}),
+   el('button',{class:'danger',textContent:T('Удалить'),onclick:async()=>{if(await act('delete',{id}))closeD()}})))}
+const mapName=()=>((S.maps||[]).find(m=>m.id==S.map_id)||{}).name||''
+function nameMap(title,name,map,go){const n=el('input',{value:name}),o=map&&el('textarea',{rows:3,value:map.about}),h=map&&map.shard_id&&el('input',{value:map.shard})
+ dialog(title,el('div',{class:'fields'},el('label',{textContent:T('Название')},n),o&&el('label',{textContent:T('Описание')},o),h&&el('label',{textContent:T('Имя шарда ')+map.shard_id},h),el('button',{class:'main',textContent:T('Сохранить'),onclick:async()=>{if(await go(n.value,o&&o.value,h?h.value:null))closeD()}})));n.select()}
+const rename=()=>{const m=S.maps.find(m=>m.id==S.map_id);nameMap(T('Название и описание'),m.name,m,(name,note,shard)=>act('map_rename',{id:m.id,name,note,shard}))}
+const newMap=()=>nameMap(T('Новая карта'),'',null,name=>act('map_new',{name}))
+// The field stays in the page: WebKit forgets a loose one while the player looks for the file.
+const file=el('input',{type:'file',accept:'.json',hidden:true,onchange:async()=>{const n=()=>(S.maps||[]).reduce((n,m)=>n+m.rocks,0),was=n(),f=file.files[0];if(f&&await act('import',{data:await f.text()}))toast(T('Новых камней: ')+(n()-was),true)}});document.body.append(file)
+function save_(){const all=S.maps||[],get=ids=>location.href='/api/export?'+ids.map(id=>'id='+id).join('&')
+ if(all.length==1)return get([all[0].id])
+ const box=all.map(m=>el('input',{type:'checkbox',checked:m.id==S.map_id}))
+ dialog(T('Сохранить в файл'),el('div',{class:'fields'},...all.map((m,i)=>el('span',{class:'check'},box[i],m.name+' · '+T('точек ')+m.rocks+(m.shard?' · '+m.shard:''))),
+  el('button',{class:'main',textContent:T('Сохранить'),onclick:()=>{const ids=all.filter((m,i)=>box[i].checked).map(m=>m.id);if(ids.length){get(ids);closeD()}}})))}
+const load_=()=>{file.value='';file.click()}
+const clear_=()=>ask(T('Очистить карту?'),T('«')+mapName()+T('»'),T('Очистить'),()=>act('map_clear',{id:S.map_id}))
+const drop=()=>ask(T('Удалить карту?'),T('«')+mapName()+T('»'),T('Удалить'),()=>act('map_delete',{id:S.map_id}))
+$('route').onclick=()=>act(S&&S.guiding?'stop':'start');$('skip').onclick=()=>act('skip')
+const isPlace=t=>/x:\s*-?\d.*y:\s*-?\d.*z:\s*-?\d/i.test(t)
+async function fromClipboard(field){try{const r=await fetch('/api/clipboard',{method:'POST',headers:{'X-Rock':'1'}}),t=r.ok?await r.text():'';if(!field.value&&isPlace(t))field.value=t.trim()}catch(e){}}
+// Every line of /showlocation becomes a point; nothing pasted means the ship's place.
+function addPoint(text){const t=el('textarea',{rows:3,value:text||'',placeholder:T('Место корабля')}),n=el('input',{placeholder:'BEXALITE'}),o=el('input')
+ dialog(T('Добавить депозит'),el('div',{class:'fields'},el('label',{textContent:T('Координаты')},t),el('label',{textContent:T('Руда')},n),el('label',{textContent:T('Заметка')},o),el('button',{class:'main',textContent:T('Добавить'),onclick:async()=>{
+  const lines=t.value.split(/\r?\n/).filter(x=>x.trim());if(!lines.length)lines.push('')
+  while(lines.length){if(!await act('point',{text:lines[0],name:n.value,note:o.value})){t.value=lines.join('\n');return}lines.shift()}closeD()}})));t.focus();if(!text)fromClipboard(t)}
+$('update').onclick=()=>act('update')
+// The results come at once; the map and the game follow when the typing is over.
+$('find').oninput=()=>{clearTimeout(find.t);find();find.t=setTimeout(async()=>{find.t=0;await act('find',{text:$('find').value})},500)}
+$('ore').onchange=$('good').onchange=()=>{clearTimeout(find.t);find.t=0;$('find').value='';act('filter',{text:$('ore').value,on:$('good').checked})}
+$('add').onclick=()=>addPoint()
+addEventListener('paste',e=>{if($('dlg').open)return;const t=e.clipboardData.getData('text');if(isPlace(t)){e.preventDefault();addPoint(t.trim())}})
+$('more').onclick=()=>{const s=S.settings,size=s.map_size.map(v=>el('input',{value:v})),b={sound:T('Звуки'),overlay:T('Карта поверх игры'),hide_corridor:T('Не показывать коридор')},i={}
+ const lang=el('select',{},...Object.entries({auto:T('Язык системы'),en:'English',uk:'Українська',ru:'Русский'}).map(([k,t])=>el('option',{value:k,textContent:t})));lang.value=s.language
+ dialog(T('Настройки'),el('div',{class:'fields'},el('label',{textContent:T('Язык')},lang),el('label',{textContent:T('Размер карты, км')},el('span',{class:'size'},size[0],'×',size[1],'×',size[2])),...Object.entries(b).map(([k,t])=>el('span',{class:'check'},i[k]=el('input',{type:'checkbox',ariaLabel:t,checked:s[k]}),t)),
+  el('button',{class:'main',textContent:T('Сохранить'),onclick:async()=>{const v={language:lang.value,map_size:size.map(x=>Number(x.value.replace(',','.'))||0)};for(const k in b)v[k]=i[k].checked;if(await act('settings',{values:v}))closeD()}})),
+  el('details',{},el('summary',{textContent:T('Что программа видит на экране')}),el('pre',{style:'white-space:pre-wrap',textContent:(S.lines||[]).join('\n')||T('Пока ничего')})),
+  el('p',{class:'dim',textContent:T('Версия ')+S.version+T(' · Alt+ Insert проложить маршрут или снять выбор, Ж и Э листать депозиты, PageUp база здесь, Delete депозит добыт, End карта, Home лететь на базу, Shift+R сбросить маршрут')}))}
+// ---- 3D map ----
+const cv=$('c'),g=cv.getContext('2d')
+function draw(){if(!S)return
+ const k=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(cv.width!=Math.round(W*k)||cv.height!=Math.round(H*k)){cv.width=Math.round(W*k);cv.height=Math.round(H*k)}
+ g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);spots=[]
+ const p=S.plan||{},q=p.cube;if(!q)return
+ const mid=q.min.map((v,i)=>(v+q.max[i])/2),size=Math.max(len(sub(q.max,q.min)),1000),sc=Math.min(W,H)*.88/size*zoom
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
+ const P=v=>{const d=sub(v,mid),x=d[0]*cy-d[1]*sy,y=d[0]*sy+d[1]*cy;return[W/2+x*sc,H/2-(y*sp+d[2]*cp)*sc]}
+ const line=(a,b,c,w,dash)=>{g.beginPath();g.setLineDash(dash||[]);g.moveTo(...P(a));g.lineTo(...P(b));g.strokeStyle=c;g.lineWidth=w;g.stroke();g.setLineDash([])}
+ g.font='13px "Segoe UI",sans-serif'
+ const stops=p.stops||[],base=S.base
+ const inside=v=>v.every((x,i)=>x>q.min[i]-size*3&&x<q.max[i]+size*3),ship=S.position&&inside(S.position)?S.position:null
+ let last=ship;for(const s of stops.slice(0,p.way)){if(last)line(last,s.pos,'#65e3cf',1.6);last=s.pos}
+ if(ship&&stops[p.target])line(ship,stops[p.target].pos,'#4de678',2.5)
+ g.textBaseline='middle'
+ const taken=[];const text=(t,x,y,c)=>{const w=g.measureText(t).width;if(x+12+w>W)x-=w+24;if(taken.some(b=>x<b[1]&&x+w+14>b[0]&&Math.abs(y-b[2])<16))return;taken.push([x+10,x+w+14,y]);g.fillStyle='#071019b0';g.fillRect(x+10,y-9,w+4,18);g.fillStyle=c;g.fillText(t,x+12,y)}
+ for(const s of stops){const[x,y]=P(s.pos),r=s.rocks.includes(picked);g.beginPath();g.arc(x,y,8,0,7);g.fillStyle=qColor(s);g.fill();if(r){g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}
+  text(s.title,x,y,'#e6f0f6');spots.push([x,y,s])}
+ if(base&&inside(base.pos)){const[x,y]=P(base.pos);g.beginPath();for(const[u,v]of [[0,-1],[1.1,0],[0.75,0],[0.75,0.95],[0.25,0.95],[0.25,0.35],[-0.25,0.35],[-0.25,0.95],[-0.75,0.95],[-0.75,0],[-1.1,0]])g.lineTo(x+u*11,y+v*11);g.closePath();g.fillStyle='#bea0ff';g.fill();text(baseName(base),x,y,'#d9c8ff')}
+ if(ship){const[x,y]=P(ship);let a=-Math.PI/2;if(S.view){const e=P(ship.map((v,i)=>v+S.view.forward[i]*size/10));a=Math.atan2(e[1]-y,e[0]-x)}g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(13,0);g.lineTo(-8,8);g.lineTo(-4,0);g.lineTo(-8,-8);g.closePath();g.fillStyle='#fff';g.fill();g.restore()}
+}
+let drag=null
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,0];cv.setPointerCapture(e.pointerId)}
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY,drag[2]+Math.abs(dx)+Math.abs(dy)];yaw+=dx*.008;pitch=Math.max(0,Math.min(Math.PI/2,pitch+dy*.008));draw()}
+cv.onpointerup=e=>{if(drag&&drag[2]<4){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const s=spots.filter(a=>Math.hypot(a[0]-x,a[1]-y)<16).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];if(s)openRock(s[2].rocks[0])}drag=null}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(20,zoom*Math.exp(-e.deltaY*.0012)));draw()},{passive:false})
+addEventListener('resize',draw)
+for(const e of document.querySelectorAll('header button'))e.textContent=T(e.textContent)
+$('maps').setAttribute('aria-label',T('Карты'));$('find').setAttribute('aria-label',T('Поиск'))
+load();setInterval(load,1000)
+</script>
+</html>

@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Build
+        run: sh build.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RockNavigator
+          path: dist/RockNavigator.*
+          retention-days: 14
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          v=$(sed -n 's/^const appVersion = "\([0-9.]*\)"$/\1/p' main.go)
+          [ -n "$v" ] || { echo "appVersion not found"; exit 1; }
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "v$v is already released"
+            exit 0
+          fi
+          gh release create "v$v" dist/RockNavigator.exe dist/RockNavigator.bin --target "$GITHUB_SHA" --title "Rock Navigator $v" --notes-file RELEASE_NOTES.md

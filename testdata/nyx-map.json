@@ -1,0 +1,775 @@
+{
+ "name": "Nyx · Glaciem Ring",
+ "auto_name": true,
+ "places": [
+  "Glaciem Ring"
+ ],
+ "system": "Nyx",
+ "rocks": [
+  {
+   "tag": "BEX-01",
+   "name": "BEXALITE (RAW)",
+   "mass": 37452,
+   "resistance": 80,
+   "instability": 360.85,
+   "scu": 37.75,
+   "parts": [
+    {
+     "percent": 9.78,
+     "name": "BEXALITE (RAW)",
+     "quality": 604
+    },
+    {
+     "percent": 30.12,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    },
+    {
+     "percent": 3.62,
+     "name": "BORASE (ORE)",
+     "quality": 738
+    }
+   ],
+   "pos": [
+    5432500000.0,
+    14321000000.0,
+    -5000.0
+   ]
+  },
+  {
+   "tag": "BEX-02",
+   "name": "BEXALITE (RAW)",
+   "mass": 36323,
+   "resistance": 36,
+   "instability": 443.97,
+   "scu": 30.02,
+   "parts": [
+    {
+     "percent": 6.71,
+     "name": "BEXALITE (RAW)",
+     "quality": 760
+    },
+    {
+     "percent": 56.75,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432500000.0,
+    14321000000.0,
+    -5000.0
+   ]
+  },
+  {
+   "tag": "SAV-01",
+   "name": "SAVRILIUM (ORE)",
+   "mass": 83745,
+   "resistance": 75,
+   "instability": 611.18,
+   "scu": 47.79,
+   "parts": [
+    {
+     "percent": 8.51,
+     "name": "SAVRILIUM (ORE)",
+     "quality": 645
+    },
+    {
+     "percent": 39.54,
+     "name": "SAVRILIUM (ORE)",
+     "quality": 322
+    }
+   ],
+   "pos": [
+    5432483804.83,
+    14321013211.695,
+    -3941.814
+   ]
+  },
+  {
+   "tag": "SAV-02",
+   "name": "SAVRILIUM (ORE)",
+   "mass": 47380,
+   "resistance": 75,
+   "instability": 543.56,
+   "scu": 23.31,
+   "parts": [
+    {
+     "percent": 8.41,
+     "name": "SAVRILIUM (ORE)",
+     "quality": 645
+    },
+    {
+     "percent": 63.13,
+     "name": "SAVRILIUM (ORE)",
+     "quality": 322
+    }
+   ],
+   "pos": [
+    5432483804.83,
+    14321013211.695,
+    -3941.814
+   ]
+  },
+  {
+   "tag": "BEX-03",
+   "name": "BEXALITE (RAW)",
+   "mass": 18511,
+   "resistance": 50,
+   "instability": 278.78,
+   "scu": 23.21,
+   "parts": [
+    {
+     "percent": 8.34,
+     "name": "BEXALITE (RAW)",
+     "quality": 760
+    },
+    {
+     "percent": 84.42,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432471115.661,
+    14321019670.865,
+    -9981.095
+   ]
+  },
+  {
+   "tag": "BEX-04",
+   "name": "BEXALITE (RAW)",
+   "mass": 16873,
+   "resistance": 79,
+   "instability": 236.99,
+   "scu": 15.4,
+   "parts": [
+    {
+     "percent": 5.53,
+     "name": "BEXALITE (RAW)",
+     "quality": 604
+    },
+    {
+     "percent": 31.21,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432471115.661,
+    14321019670.865,
+    -9981.095
+   ]
+  },
+  {
+   "tag": "BEX-05",
+   "name": "BEXALITE (RAW)",
+   "mass": 44181,
+   "resistance": 42,
+   "instability": 650.71,
+   "scu": 52.95,
+   "parts": [
+    {
+     "percent": 10.81,
+     "name": "BEXALITE (RAW)",
+     "quality": 760
+    },
+    {
+     "percent": 55.72,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432452768.623,
+    14321022730.938,
+    -4137.841
+   ]
+  },
+  {
+   "tag": "BEX-06",
+   "name": "BEXALITE (RAW)",
+   "mass": 10697,
+   "resistance": 41,
+   "instability": 126.59,
+   "scu": 23.07,
+   "parts": [
+    {
+     "percent": 8.47,
+     "name": "BEXALITE (RAW)",
+     "quality": 604
+    },
+    {
+     "percent": 27.29,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432452768.623,
+    14321022730.938,
+    -4137.841
+   ]
+  },
+  {
+   "tag": "LIN-01",
+   "name": "LINDINIUM (ORE)",
+   "mass": 47939,
+   "resistance": 46,
+   "instability": 569.03,
+   "scu": 25.99,
+   "parts": [
+    {
+     "percent": 11.82,
+     "name": "LINDINIUM (ORE)",
+     "quality": 622
+    },
+    {
+     "percent": 65.6,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432439116.597,
+    14321024337.429,
+    1033.72
+   ]
+  },
+  {
+   "tag": "LIN-02",
+   "name": "LINDINIUM (ORE)",
+   "mass": 19372,
+   "resistance": 81,
+   "instability": 456.9,
+   "scu": 31.12,
+   "parts": [
+    {
+     "percent": 12.64,
+     "name": "LINDINIUM (ORE)",
+     "quality": 735
+    },
+    {
+     "percent": 20.42,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432439116.597,
+    14321024337.429,
+    1033.72
+   ]
+  },
+  {
+   "tag": "LIN-03",
+   "name": "LINDINIUM (ORE)",
+   "mass": 72329,
+   "resistance": 53,
+   "instability": 1004.26,
+   "scu": 35.35,
+   "parts": [
+    {
+     "percent": 17.46,
+     "name": "LINDINIUM (ORE)",
+     "quality": 590
+    },
+    {
+     "percent": 47.29,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432418190.128,
+    14321019063.216,
+    -1630.724
+   ]
+  },
+  {
+   "tag": "LIN-04",
+   "name": "LINDINIUM (ORE)",
+   "mass": 23145,
+   "resistance": 45,
+   "instability": 552.82,
+   "scu": 22.07,
+   "parts": [
+    {
+     "percent": 15.43,
+     "name": "LINDINIUM (ORE)",
+     "quality": 590
+    },
+    {
+     "percent": 39.04,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432418190.128,
+    14321019063.216,
+    -1630.724
+   ]
+  },
+  {
+   "tag": "LIN-05",
+   "name": "LINDINIUM (ORE)",
+   "mass": 19577,
+   "resistance": 60,
+   "instability": 287.52,
+   "scu": 14.86,
+   "parts": [
+    {
+     "percent": 11.18,
+     "name": "LINDINIUM (ORE)",
+     "quality": 622
+    },
+    {
+     "percent": 38.65,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432418190.128,
+    14321019063.216,
+    -1630.724
+   ]
+  },
+  {
+   "tag": "BEX-07",
+   "name": "BEXALITE (RAW)",
+   "mass": 13699,
+   "resistance": 50,
+   "instability": 164.31,
+   "scu": 10.99,
+   "parts": [
+    {
+     "percent": 5.89,
+     "name": "BEXALITE (RAW)",
+     "quality": 604
+    },
+    {
+     "percent": 55.81,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432408013.873,
+    14321008687.765,
+    6178.537
+   ]
+  },
+  {
+   "tag": "BEX-08",
+   "name": "BEXALITE (RAW)",
+   "mass": 46955,
+   "resistance": 73,
+   "instability": 687.86,
+   "scu": 63.82,
+   "parts": [
+    {
+     "percent": 6.27,
+     "name": "BEXALITE (RAW)",
+     "quality": 604
+    },
+    {
+     "percent": 64.06,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432408013.873,
+    14321008687.765,
+    6178.537
+   ]
+  },
+  {
+   "tag": "BEX-09",
+   "name": "BEXALITE (RAW)",
+   "mass": 29376,
+   "resistance": 70,
+   "instability": 502.77,
+   "scu": 22.17,
+   "parts": [
+    {
+     "percent": 8.11,
+     "name": "BEXALITE (RAW)",
+     "quality": 760
+    },
+    {
+     "percent": 39.71,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432402921.46,
+    14320986519.23,
+    9271.702
+   ]
+  },
+  {
+   "tag": "BEX-10",
+   "name": "BEXALITE (RAW)",
+   "mass": 19379,
+   "resistance": 73,
+   "instability": 309.0,
+   "scu": 25.53,
+   "parts": [
+    {
+     "percent": 10.07,
+     "name": "BEXALITE (RAW)",
+     "quality": 641
+    },
+    {
+     "percent": 53.68,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432402921.46,
+    14320986519.23,
+    9271.702
+   ]
+  },
+  {
+   "tag": "BEX-11",
+   "name": "BEXALITE (RAW)",
+   "mass": 12118,
+   "resistance": 45,
+   "instability": 228.63,
+   "scu": 21.35,
+   "parts": [
+    {
+     "percent": 4.7,
+     "name": "BEXALITE (RAW)",
+     "quality": 604
+    },
+    {
+     "percent": 29.5,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432402921.46,
+    14320986519.23,
+    9271.702
+   ]
+  },
+  {
+   "tag": "BEX-12",
+   "name": "BEXALITE (RAW)",
+   "mass": 16208,
+   "resistance": 71,
+   "instability": 434.62,
+   "scu": 35.31,
+   "parts": [
+    {
+     "percent": 7.29,
+     "name": "BEXALITE (RAW)",
+     "quality": 760
+    },
+    {
+     "percent": 43.18,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    },
+    {
+     "percent": 1.99,
+     "name": "BORASE (ORE)",
+     "quality": 738
+    }
+   ],
+   "pos": [
+    5432402921.46,
+    14320986519.23,
+    9271.702
+   ]
+  },
+  {
+   "tag": "BEX-13",
+   "name": "BEXALITE (RAW)",
+   "mass": 33860,
+   "resistance": 52,
+   "instability": 459.85,
+   "scu": 42.85,
+   "parts": [
+    {
+     "percent": 6.21,
+     "name": "BEXALITE (RAW)",
+     "quality": 641
+    },
+    {
+     "percent": 43.23,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    },
+    {
+     "percent": 2.48,
+     "name": "BORASE (ORE)",
+     "quality": 738
+    }
+   ],
+   "pos": [
+    5432403946.576,
+    14320958169.498,
+    7977.721
+   ]
+  },
+  {
+   "tag": "BEX-14",
+   "name": "BEXALITE (RAW)",
+   "mass": 12812,
+   "resistance": 40,
+   "instability": 204.19,
+   "scu": 23.92,
+   "parts": [
+    {
+     "percent": 9.71,
+     "name": "BEXALITE (RAW)",
+     "quality": 641
+    },
+    {
+     "percent": 33.08,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432403946.576,
+    14320958169.498,
+    7977.721
+   ]
+  },
+  {
+   "tag": "LIN-06",
+   "name": "LINDINIUM (ORE)",
+   "mass": 40914,
+   "resistance": 69,
+   "instability": 651.18,
+   "scu": 25.48,
+   "parts": [
+    {
+     "percent": 10.02,
+     "name": "LINDINIUM (ORE)",
+     "quality": 735
+    },
+    {
+     "percent": 54.55,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432400746.111,
+    14320931436.011,
+    -530.11
+   ]
+  },
+  {
+   "tag": "BEX-15",
+   "name": "BEXALITE (RAW)",
+   "mass": 9439,
+   "resistance": 78,
+   "instability": 124.76,
+   "scu": 21.69,
+   "parts": [
+    {
+     "percent": 4.1,
+     "name": "BEXALITE (RAW)",
+     "quality": 760
+    },
+    {
+     "percent": 26.81,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432391488.143,
+    14320916518.672,
+    7155.966
+   ]
+  },
+  {
+   "tag": "BEX-16",
+   "name": "BEXALITE (RAW)",
+   "mass": 27662,
+   "resistance": 72,
+   "instability": 523.86,
+   "scu": 32.62,
+   "parts": [
+    {
+     "percent": 6.6,
+     "name": "BEXALITE (RAW)",
+     "quality": 760
+    },
+    {
+     "percent": 59.32,
+     "name": "BEXALITE (RAW)",
+     "quality": 302
+    }
+   ],
+   "pos": [
+    5432391488.143,
+    14320916518.672,
+    7155.966
+   ]
+  },
+  {
+   "tag": "LIN-07",
+   "name": "LINDINIUM (ORE)",
+   "mass": 34310,
+   "resistance": 53,
+   "instability": 547.23,
+   "scu": 31.35,
+   "parts": [
+    {
+     "percent": 8.9,
+     "name": "LINDINIUM (ORE)",
+     "quality": 622
+    },
+    {
+     "percent": 42.68,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432378998.185,
+    14320908324.877,
+    4607.061
+   ]
+  },
+  {
+   "tag": "SAV-03",
+   "name": "SAVRILIUM (ORE)",
+   "mass": 36922,
+   "resistance": 79,
+   "instability": 426.11,
+   "scu": 20.37,
+   "parts": [
+    {
+     "percent": 7.49,
+     "name": "SAVRILIUM (ORE)",
+     "quality": 645
+    },
+    {
+     "percent": 40.81,
+     "name": "SAVRILIUM (ORE)",
+     "quality": 322
+    }
+   ],
+   "pos": [
+    5432349933.715,
+    14320904804.156,
+    -3508.279
+   ]
+  },
+  {
+   "tag": "LIN-08",
+   "name": "LINDINIUM (ORE)",
+   "mass": 28079,
+   "resistance": 54,
+   "instability": 347.13,
+   "scu": 23.52,
+   "parts": [
+    {
+     "percent": 9.05,
+     "name": "LINDINIUM (ORE)",
+     "quality": 590
+    },
+    {
+     "percent": 30.56,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432331960.918,
+    14320907979.089,
+    3512.266
+   ]
+  },
+  {
+   "tag": "LIN-09",
+   "name": "LINDINIUM (ORE)",
+   "mass": 42137,
+   "resistance": 45,
+   "instability": 563.47,
+   "scu": 36.58,
+   "parts": [
+    {
+     "percent": 6.05,
+     "name": "LINDINIUM (ORE)",
+     "quality": 735
+    },
+    {
+     "percent": 44.06,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432331960.918,
+    14320907979.089,
+    3512.266
+   ]
+  },
+  {
+   "tag": "LIN-10",
+   "name": "LINDINIUM (ORE)",
+   "mass": 40268,
+   "resistance": 45,
+   "instability": 819.03,
+   "scu": 33.34,
+   "parts": [
+    {
+     "percent": 15.65,
+     "name": "LINDINIUM (ORE)",
+     "quality": 590
+    },
+    {
+     "percent": 32.32,
+     "name": "LINDINIUM (ORE)",
+     "quality": 305
+    }
+   ],
+   "pos": [
+    5432331960.918,
+    14320907979.089,
+    3512.266
+   ]
+  },
+  {
+   "tag": "SAV-04",
+   "name": "SAVRILIUM (ORE)",
+   "mass": 51319,
+   "resistance": 55,
+   "instability": 626.54,
+   "scu": 39.25,
+   "parts": [
+    {
+     "percent": 10.71,
+     "name": "SAVRILIUM (ORE)",
+     "quality": 645
+    },
+    {
+     "percent": 19.76,
+     "name": "SAVRILIUM (ORE)",
+     "quality": 322
+    }
+   ],
+   "pos": [
+    5432317942.29,
+    14320910924.024,
+    -5284.262
+   ]
+  }
+ ]
+}
