@@ -26,7 +26,6 @@ const (
 	wmDestroy   = 0x2
 	wmCommand   = 0x111
 	wmHotkey    = 0x312
-	wmInput     = 0xff
 	wmTray      = 0x8000 + 17
 	wmDraw      = 0x8000 + 18
 	wmLeftUp    = 0x202
@@ -55,11 +54,6 @@ func (p *program) present() {
 }
 
 func (p *program) quit() { destroyWindow.Call(p.desktop.main) }
-
-func clipboardChanges() uint32 {
-	n, _, _ := clipboardSequence.Call()
-	return uint32(n)
-}
 
 func attachConsole() {
 	if h, err := windows.GetStdHandle(windows.STD_OUTPUT_HANDLE); err == nil && h != 0 && h != windows.InvalidHandle {
@@ -136,8 +130,6 @@ func runProgram() {
 	go app.watchView()
 	go app.drawOverlay()
 	go app.drawWay()
-	go watchMouse()
-	go app.watchControls()
 	go app.watchKeys()
 	var m winMsg
 	for {
@@ -149,7 +141,7 @@ func runProgram() {
 	}
 	app.tray(2)
 	closePanel()
-	e.save()
+	e.close()
 	logLine("closed")
 }
 
@@ -169,54 +161,6 @@ func (p *program) watchKeys() {
 			}
 			held[id] = now
 		}
-	}
-}
-
-var mouseX, mouseY atomic.Int64
-
-func mouseWay() (x, y float64) {
-	return float64(mouseX.Swap(0)), -float64(mouseY.Swap(0))
-}
-
-func watchMouse() {
-	runtime.LockOSThread()
-	module, _, _ := getModule.Call(0)
-	h, _, err := createWindow.Call(0, wide("STATIC"), 0, 0, 0, 0, 0, 0, ^uintptr(2), 0, module, 0) // only for messages
-	if h == 0 {
-		logLine("mouse: " + err.Error())
-		return
-	}
-	device := struct {
-		page, usage uint16
-		flags       uint32
-		window      uintptr
-	}{1, 2, 0x100, h} // a mouse, also while the game is in front
-	if ok, _, err := registerRawInput.Call(uintptr(unsafe.Pointer(&device)), 1, unsafe.Sizeof(device)); ok == 0 {
-		logLine("mouse: " + err.Error())
-		return
-	}
-	var m winMsg
-	for {
-		if r, _, _ := getMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0); int32(r) <= 0 {
-			return
-		}
-		if m.msg == wmInput {
-			var raw struct {
-				kind, size     uint32
-				device, wparam uintptr
-				flags          uint16
-				buttons, state uint32
-				x, y           int32
-				extra          uint32
-			}
-			size := uint32(unsafe.Sizeof(raw))
-			n, _, _ := getRawInput.Call(m.lparam, 0x10000003, uintptr(unsafe.Pointer(&raw)), uintptr(unsafe.Pointer(&size)), 24)
-			if int32(n) > 0 && raw.kind == 0 && raw.flags&1 == 0 { // a mouse that tells its way, not its place
-				mouseX.Add(int64(raw.x))
-				mouseY.Add(int64(raw.y))
-			}
-		}
-		dispatchMessage.Call(uintptr(unsafe.Pointer(&m)))
 	}
 }
 

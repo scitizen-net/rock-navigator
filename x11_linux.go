@@ -8,21 +8,18 @@ import (
 	"io"
 	"log"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/shape"
-	"github.com/jezek/xgb/xfixes"
 	"github.com/jezek/xgb/xproto"
 )
 
 type xDesktop struct {
-	conn   *xgb.Conn // windows, keys, clipboard
+	conn   *xgb.Conn // windows, keys
 	eyes   *xgb.Conn // pictures of the game: large answers must not hold up the rest
 	root   xproto.Window
 	screen *xproto.ScreenInfo
@@ -30,14 +27,6 @@ type xDesktop struct {
 	colors xproto.Colormap
 	atoms  map[string]xproto.Atom
 
-	helper   xproto.Window // owns nothing, only asks for the clipboard
-	changes  atomic.Uint32
-	clipMu   sync.Mutex
-	answered chan bool
-
-	keysMu   sync.Mutex
-	keys     []byte
-	keysAt   time.Time
 	released xproto.Timestamp
 
 	gameMu sync.Mutex
@@ -70,7 +59,7 @@ func openDesktop() (*xDesktop, error) {
 	if err != nil {
 		return nil, err
 	}
-	d := &xDesktop{conn: conn, eyes: eyes, atoms: map[string]xproto.Atom{}, answered: make(chan bool, 1), paths: map[uint32]string{}}
+	d := &xDesktop{conn: conn, eyes: eyes, atoms: map[string]xproto.Atom{}, paths: map[uint32]string{}}
 	d.screen = xproto.Setup(conn).DefaultScreen(conn)
 	d.root = d.screen.Root
 	for _, depth := range d.screen.AllowedDepths {
@@ -90,7 +79,7 @@ func openDesktop() (*xDesktop, error) {
 		return nil, err
 	}
 	for _, name := range []string{"_NET_ACTIVE_WINDOW", "_NET_CLIENT_LIST", "_NET_WM_NAME", "_NET_WM_PID", "_NET_WM_WINDOW_TYPE",
-		"_NET_WM_WINDOW_TYPE_NOTIFICATION", "UTF8_STRING", "CLIPBOARD", "ROCK_CLIPBOARD"} {
+		"_NET_WM_WINDOW_TYPE_NOTIFICATION"} {
 		a, err := xproto.InternAtom(conn, false, uint16(len(name)), name).Reply()
 		if err != nil {
 			return nil, err
@@ -102,16 +91,6 @@ func openDesktop() (*xDesktop, error) {
 	}
 	if _, err = shape.QueryVersion(conn).Reply(); err != nil {
 		return nil, fmt.Errorf("X11 Shape: %w", err)
-	}
-	if d.helper, err = xproto.NewWindowId(conn); err != nil {
-		return nil, err
-	}
-	xproto.CreateWindow(conn, 0, d.helper, d.root, 0, 0, 1, 1, 0, xproto.WindowClassInputOnly, 0, 0, nil)
-	if xfixes.Init(conn) == nil {
-		xfixes.QueryVersion(conn, 2, 0).Reply()
-		xfixes.SelectSelectionInput(conn, d.helper, d.atoms["CLIPBOARD"], xfixes.SelectionEventMaskSetSelectionOwner)
-	} else {
-		logLine("clipboard changes are not reported")
 	}
 	return d, nil
 }
@@ -133,13 +112,6 @@ func (d *xDesktop) follow(key func(id int)) error {
 			}
 		case xproto.KeyReleaseEvent:
 			d.released = e.Time
-		case xfixes.SelectionNotifyEvent:
-			d.changes.Add(1)
-		case xproto.SelectionNotifyEvent:
-			select {
-			case d.answered <- e.Property != 0:
-			default:
-			}
 		}
 	}
 }
@@ -147,8 +119,6 @@ func (d *xDesktop) follow(key func(id int)) error {
 // ---- keys ----
 
 var hotKeys = map[xproto.Keycode]int{118: keyRoute, 117: keyNext, 112: keyBase, 115: keyOverlay, 119: keyMined, 47: keyBack, 48: keyForward, 110: keyToBase, 27: keyReset}
-
-var flightKeys = map[int]byte{keyA: 38, keyD: 40, keyQ: 24, keyE: 26, keyW: 25, keyS: 39, keySpace: 65, keyLeftCtrl: 37}
 
 func (d *xDesktop) grabKeys() {
 	for code, id := range hotKeys {
@@ -164,63 +134,6 @@ func (d *xDesktop) grabKeys() {
 			}
 		}
 	}
-}
-
-func keyHeld(key int) bool {
-	d := desk
-	d.keysMu.Lock()
-	defer d.keysMu.Unlock()
-	if time.Since(d.keysAt) > 20*time.Millisecond {
-		r, err := xproto.QueryKeymap(d.conn).Reply()
-		if err != nil {
-			return false
-		}
-		d.keys, d.keysAt = r.Keys, time.Now()
-	}
-	code := flightKeys[key]
-	return code != 0 && d.keys[code/8]&(1<<(code%8)) != 0
-}
-
-// mouseWay: X11 tells it only to the game that holds the pointer.
-func mouseWay() (x, y float64) { return 0, 0 }
-
-// stickPresent: with a stick the ship may roll without the keyboard.
-func stickPresent() bool {
-	found, _ := filepath.Glob("/dev/input/js*")
-	return len(found) > 0
-}
-
-// ---- clipboard ----
-
-func clipboardChanges() uint32 { return desk.changes.Load() }
-
-// clipboardText returns short text from the clipboard.
-func clipboardText() string {
-	d := desk
-	if d == nil {
-		return ""
-	}
-	d.clipMu.Lock()
-	defer d.clipMu.Unlock()
-	select {
-	case <-d.answered:
-	default:
-	}
-	place := d.atoms["ROCK_CLIPBOARD"]
-	xproto.ConvertSelection(d.conn, d.helper, d.atoms["CLIPBOARD"], d.atoms["UTF8_STRING"], place, xproto.TimeCurrentTime)
-	select {
-	case ok := <-d.answered:
-		if !ok {
-			return ""
-		}
-	case <-time.After(time.Second):
-		return ""
-	}
-	r, err := xproto.GetProperty(d.conn, true, d.helper, place, xproto.GetPropertyTypeAny, 0, 1024).Reply()
-	if err != nil || r.Format != 8 || r.BytesAfter > 0 {
-		return ""
-	}
-	return strings.TrimRight(string(r.Value), "\x00")
 }
 
 // ---- the game ----

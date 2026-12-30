@@ -1,7 +1,10 @@
 package main
 
 import (
+	"fmt"
+	"image"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -311,5 +314,73 @@ func TestPoorReadingsMakeNoTwin(t *testing.T) {
 	}
 	if len(m.Rocks) != 31 {
 		t.Fatalf("%d rocks", len(m.Rocks))
+	}
+}
+
+func TestImagesGoWithTheRocks(t *testing.T) {
+	l, m, _ := start(t)
+	e := l.e
+	picture := func(r *rock) string {
+		r.Image = fmt.Sprintf("rock-%d.png", r.ID)
+		path := filepath.Join(e.dir, "images", r.Image)
+		if err := savePNG(path, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	there := func(path string) bool { _, err := os.Stat(path); return err == nil }
+	do := func(c command) {
+		t.Helper()
+		if err := e.run(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	other := picture(m.Rocks[0])
+	first := picture(m.Rocks[1])
+	do(command{Do: "delete", ID: m.Rocks[1].ID})
+	if there(first) || !there(other) {
+		t.Fatal("deleted in the window")
+	}
+	last := picture(m.Rocks[len(m.Rocks)-1])
+	do(command{Do: "mined"})
+	l.pause(undoFor / 2)
+	if e.endUndo(); !there(last) {
+		t.Fatal("it can still be brought back")
+	}
+	do(command{Do: "mined"})
+	l.pause(undoFor * 2)
+	if e.endUndo(); !there(last) {
+		t.Fatal("it was brought back")
+	}
+	do(command{Do: "mined"})
+	l.pause(undoFor * 2)
+	if e.endUndo(); there(last) || !there(other) {
+		t.Fatal("the deposit is gone for good")
+	}
+	do(command{Do: "map_clear", ID: m.ID})
+	if there(other) {
+		t.Fatal("the map is cleared")
+	}
+}
+
+func TestOldBaseKeepsItsRocks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rocks.json")
+	raw := `{"seq":3,"maps":[{"id":1,"rocks":[
+		{"id":2,"tag":"GOL-01","name":"GOLD (ORE)","mass":9000,"pos":[1000,2000,3000],"err":40,"done":true,
+		 "samples":[{"from":[1000,1500,3000],"distance":500,"error":1,"dir":[0,1,0],"loose":true}]}]}],"settings":{"map_size":[1000,1000,1000]}}`
+	if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+		t.Fatal(err)
+	}
+	db, err := loadDatabase(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := db.Maps[0].Rocks[0]
+	if r.Tag != "GOL-01" || r.Pos != (vec3{1000, 2000, 3000}) || r.Err != 40 || len(r.Samples) != 1 || r.Samples[0].Dir != nil {
+		t.Fatalf("%+v", r)
+	}
+	e, err := newEngine(filepath.Dir(path))
+	if err != nil || len(e.plan().Stops) != 1 {
+		t.Fatal(err, "not on the map")
 	}
 }

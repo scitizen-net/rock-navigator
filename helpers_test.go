@@ -1,5 +1,7 @@
 package main
 
+import "math"
+
 // levelBasis looks along a direction with the system's Z axis up.
 func levelBasis(forward vec3) basis {
 	f := forward.unit()
@@ -15,4 +17,9 @@ func (e *engine) setShard(shard string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.changeShard(shard)
+}
+
+func (k mapCamera) holds(p vec3, margin float64) bool {
+	x, y, _ := k.view(p)
+	return math.Abs(x-k.midX) <= (k.halfW-margin)*k.extent && math.Abs(y-k.midY) <= (k.halfH-margin)*k.extent
 }

@@ -124,7 +124,7 @@ func TestRockPlaceByView(t *testing.T) {
 }
 
 func TestArc(t *testing.T) {
-	g := guide{Active: true, Aiming: true, HasTurn: true, ByView: true, Distance: 40000, Level: levelWrong, Angle: 40}
+	g := guide{Active: true, Aiming: true, HasTurn: true, Distance: 40000, Level: levelWrong, Angle: 40}
 	for name, off := range map[string][2]float64{"right": {30, -8}, "left": {-70, 10}, "near": {8, 5}, "behind": {120, 0}} {
 		g.Right, g.Up = off[0], off[1]
 		var w corridor
@@ -143,7 +143,7 @@ func TestArc(t *testing.T) {
 func TestSpot(t *testing.T) {
 	size := image.Pt(2560, 1440)
 	focal := 720 / math.Tan(36*math.Pi/180) // 72 degrees high
-	g := guide{Active: true, HasTurn: true, ByView: true, Distance: 20000}
+	g := guide{Active: true, HasTurn: true, Distance: 20000}
 	see := func(right, up, distance float64) (int, int, bool) {
 		g.Right, g.Up, g.Distance = right, up, distance
 		return new(spotter).place(g, time.Unix(1000, 0), focal, size)

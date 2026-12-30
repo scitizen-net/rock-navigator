@@ -46,7 +46,6 @@ type mapHeader struct {
 	Name   string `json:"name"`
 	System string `json:"system"`
 	Rocks  int    `json:"rocks"`
-	Done   int    `json:"done"`
 
 	About   string    `json:"about"`
 	Shard   string    `json:"shard"`
@@ -66,11 +65,6 @@ func (e *engine) snapshot() ([]byte, error) {
 	}
 	for _, m := range e.db.Maps {
 		h := mapHeader{ID: m.ID, Name: m.Name, System: m.System, Rocks: len(m.Rocks), About: e.about(m), Shard: e.shardLabel(m.Shard), ShardID: m.Shard, Foreign: e.foreign(m.Shard), Created: m.Created}
-		for _, r := range m.Rocks {
-			if r.Done {
-				h.Done++
-			}
-		}
 		s.Maps = append(s.Maps, h)
 	}
 	if m := e.current(); m != nil {
@@ -86,7 +80,7 @@ type command struct {
 	IDs    []int     `json:"ids"`
 	On     bool      `json:"on"`
 	Name   string    `json:"name"`
-	Text   string    `json:"text"` // coordinates
+	Text   string    `json:"text"` // what is searched for
 	Note   *string   `json:"note"`
 	Shard  *string   `json:"shard"` // name of the map's shard
 	Rock   *rockEdit `json:"rock"`
@@ -146,8 +140,7 @@ var (
 	errNoRock     = told("такой точки нет")
 	errForeign    = told("эта карта с другого шарда: лететь по ней сейчас нельзя")
 	errNoBase     = told("базы на этой карте нет")
-	errNoPosition = told("позиция корабля неизвестна: введи r_DisplayInfo 2 или вставь координаты из /showlocation")
-	errText       = told("не понял координаты: вставь строку из /showlocation целиком")
+	errNoPosition = told("позиция корабля неизвестна: введи r_DisplayInfo 2")
 )
 
 func (e *engine) run(c command) error {
@@ -160,40 +153,7 @@ func (e *engine) run(c command) error {
 	return err
 }
 
-func (e *engine) where(text string) (vec3, error) {
-	if strings.TrimSpace(text) != "" {
-		p, ok := parseShowLocation(text)
-		if !ok {
-			return p, errText
-		}
-		return p, nil
-	}
-	if !e.havePosition() {
-		return vec3{}, errNoPosition
-	}
-	return e.pos, nil
-}
-
 func (e *engine) runLocked(c command) error {
-	rocks := func(change func(*rock)) error {
-		ids := c.IDs
-		if len(ids) == 0 {
-			ids = []int{c.ID}
-		}
-		var found []*rock
-		for _, id := range ids {
-			m, i := e.db.find(id)
-			if m == nil {
-				return errNoRock
-			}
-			found = append(found, m.Rocks[i])
-		}
-		for _, r := range found {
-			change(r)
-		}
-		e.changed()
-		return nil
-	}
 	mapByID := func() *place {
 		for _, m := range e.db.Maps {
 			if m.ID == c.ID {
@@ -251,18 +211,16 @@ func (e *engine) runLocked(c command) error {
 		if m == nil || m.ID != e.mapID {
 			return errNoRock
 		}
-		m.Rocks[i].Done = false
 		if !e.db.Settings.Filter.passes(m.Rocks[i]) {
 			e.setFilter(filter{})
 		}
 		e.goTo(c.ID)
 		e.changed()
 	case "base":
-		p, err := e.where("")
-		if err != nil {
-			return err
+		if !e.havePosition() {
+			return errNoPosition
 		}
-		e.setBase(p)
+		e.setBase(e.pos)
 		e.sound("saved")
 	case "mined":
 		return e.takeOff()
@@ -278,7 +236,7 @@ func (e *engine) runLocked(c command) error {
 	case "base_rename":
 		return e.renameBase(c.Name)
 	case "point":
-		p, err := e.where(c.Text)
+		p, err := e.lastPlace()
 		if err != nil {
 			return err
 		}
@@ -302,8 +260,6 @@ func (e *engine) runLocked(c command) error {
 			e.mapID, e.pinned = m.ID, e.havePosition() && e.mapNear(e.pos) != m
 		}
 		e.changed()
-	case "done":
-		return rocks(func(r *rock) { r.Done = c.On })
 	case "edit":
 		m, i := e.db.find(c.ID)
 		if m == nil {
@@ -329,6 +285,7 @@ func (e *engine) runLocked(c command) error {
 		}
 		for _, id := range ids {
 			if m, i := e.db.find(id); m != nil { // the same one may be named twice
+				e.dropImages(m.Rocks[i])
 				m.Rocks = append(m.Rocks[:i:i], m.Rocks[i+1:]...)
 			}
 		}
@@ -390,7 +347,9 @@ func (e *engine) runLocked(c command) error {
 			return fmt.Errorf(tr("не смог сохранить копию базы, ничего не удалено: %w"), err)
 		}
 		e.stopRoute()
-		m.Rocks, e.undo = nil, nil
+		e.dropImages(m.Rocks...)
+		e.dropUndo()
+		m.Rocks = nil
 		if c.Do == "map_delete" {
 			for i, x := range e.db.Maps {
 				if x == m {

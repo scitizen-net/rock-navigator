@@ -358,26 +358,6 @@ func parsePosition(s string) (vec3, bool) {
 	return p, true
 }
 
-var (
-	showLocationPattern = regexp.MustCompile(`(?i)^(?:Coordinates:)?\s*x:\s*(-?\d+(?:\.\d+)?)[\s,;]+y:\s*(-?\d+(?:\.\d+)?)[\s,;]+z:\s*(-?\d+(?:\.\d+)?)\s*$`)
-)
-
-// parseShowLocation reads what /showlocation puts on the clipboard.
-func parseShowLocation(s string) (vec3, bool) {
-	if len(s) > 160 {
-		return vec3{}, false
-	}
-	m := showLocationPattern.FindStringSubmatch(strings.TrimSpace(s))
-	if m == nil {
-		return vec3{}, false
-	}
-	var p vec3
-	for i := range p {
-		p[i], _ = strconv.ParseFloat(m[i+1], 64)
-	}
-	return p, true
-}
-
 var debugSizes = []float64{11, 12, 13, 14, 15, 16, 18, 20, 22}
 
 func readDebugText(img *image.RGBA, size float64, all bool) debugReading {
@@ -413,7 +393,7 @@ func readDebugText(img *image.RGBA, size float64, all bool) debugReading {
 	for i, a := range rows {
 		system := strings.HasPrefix(a.name, "SolarSystem") || a.name == "Root"
 		if !system {
-			r.Zone, r.Local = a.name, a.pos
+			r.Zone = a.name
 			continue
 		}
 		for _, b := range rows[i+1:] {

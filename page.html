@@ -96,8 +96,7 @@ function top_(){
 function maps(){const here=S.maps||[],cur=here.find(m=>m.id==S.map_id)
  const list=el('select',{onchange:()=>act('map_open',{id:Number(list.value)})},cur?'':el('option',{value:'',textContent:'…'}),...here.map(m=>el('option',{value:m.id,textContent:m.name+(m.foreign?' · '+T('другой шард'):'')})));list.value=cur?cur.id:''
  $('maps').replaceChildren(el('h2',{textContent:T('Карты'),style:'margin:0 0 10px'}),
-  here.length?list:'',...(cur?[cur].map(m=>el('div',{class:'map on'},el('small',{textContent:[T('точек ')+m.rocks,m.done?T('собрано ')+m.done:'',m.foreign?T('другой шард'):m.shard_id?'':T('шард не указан'),new Date(m.created).toLocaleDateString(LANG)].filter(Boolean).join(' · ')}),m.about?el('small',{textContent:m.about}):null)):[]),
-  S.map_id?'':el('p',{class:'dim',textContent:T('Здесь новое место. Карта появится с первым камнем.')}),
+  here.length?list:'',...(cur?[cur].map(m=>el('div',{class:'map on'},el('small',{textContent:[T('точек ')+m.rocks,m.foreign?T('другой шард'):m.shard_id?'':T('шард не указан'),new Date(m.created).toLocaleDateString(LANG)].filter(Boolean).join(' · ')}),m.about?el('small',{textContent:m.about}):null)):[]),
   el('div',{id:'tools'},el('button',{textContent:T('Новая карта'),onclick:newMap}),
    ...(S.map_id?[el('button',{textContent:T('Название и описание'),onclick:rename}),el('button',{textContent:T('Сохранить в файл'),onclick:save_})]:[]),
    ...(cur&&S.shard_id&&cur.shard_id!=S.shard_id?[el('button',{textContent:T('Привязать к текущему шарду'),onclick:()=>ask(T('Привязать карту?'),T('Карта «')+cur.name+T('» будет показываться на шарде ')+S.shard+'.',T('Привязать'),()=>act('map_shard',{id:cur.id}))})]:[]),
@@ -124,8 +123,6 @@ function side(){if(hits){$('side').replaceChildren(el('h2',{textContent:hits.len
   el('div',{class:'top'},el('span',{class:'num',style:'background:'+qColor(s)}),el('span',{textContent:s.title}),el('span',{class:'gap'}),el('span',{class:'away'})),el('div',{class:'do'},
    el('button',{textContent:T('Лететь'),onclick:()=>act('go',{id:s.rocks[0]})}),el('button',{class:'danger',title:T('Удалить'),textContent:'✕',onclick:()=>ask(T('Удалить депозит?'),s.title+(s.rocks.length>1?T('. Все её камни: ')+s.rocks.length:''),T('Удалить'),()=>act('delete',{ids:s.rocks}))})),
   ...s.rocks.map(byId).filter(Boolean).map(rockRow))))
- const done=(S.rocks||[]).filter(r=>r.done)
- if(done.length)out.push(el('div',{class:'stop past'},el('div',{class:'top'},el('span',{textContent:T('Собрано: ')+done.length})),...done.map(rockRow)))
  $('side').replaceChildren(...out);near()}
 // The distance at every deposit, the nearest first; moves the rows only when the order changes.
 function near(){if(!S.position)return
@@ -142,12 +139,11 @@ function openRock(id){const r=byId(id);if(!r)return;picked=id;side();draw()
  const f={name:T('Название'),mass:T('Масса'),resistance:T('Сопротивление, %'),instability:T('Нестабильность'),scu:T('Объём, SCU'),note:T('Заметка')},inputs={}
  const fields=Object.entries(f).map(([k,t])=>{const v=r[k];inputs[k]=el('input',{value:typeof v=='number'?(v<0?'':v):v||''});return el('label',{textContent:t},inputs[k])})
  dialog(label(r),
-  r.image?el('img',{id:'pic',src:'/images/rock-'+r.id+'.png?'+Date.parse(r.last),alt:T('Снимок панели сканера')}):null,
+  r.image?el('img',{id:'pic',src:'/images/'+r.image+'?'+Date.parse(r.last),alt:T('Снимок панели сканера')}):null,
   (r.parts||[]).length?el('table',{},el('tr',{},...[T('Доля'),T('Руда'),T('Качество')].map(t=>el('th',{textContent:t}))),...r.parts.map(p=>el('tr',{},el('td',{class:'n',textContent:(p.about?'≈ ':'')+num(p.percent,' %')}),el('td',{textContent:p.name||'?'}),el('td',{class:'n',textContent:num(p.quality)})))):null,
   el('p',{class:'dim',textContent:'x '+Math.round(r.pos[0])+' · y '+Math.round(r.pos[1])+' · z '+Math.round(r.pos[2])+T(' м, точность ±')+far(r.err)}),
   el('details',{},el('summary',{textContent:T('Исправить')}),el('div',{class:'fields'},...fields,el('button',{textContent:T('Сохранить'),onclick:async()=>{const x={};for(const k in f){const t=inputs[k].value.trim();if(k=='name'||k=='note'){x[k]=t;continue}const v=t==''?-1:Number(t.replace(',','.'));if(isNaN(v)){toast(T('Не число: ')+f[k]);return}x[k]=v}if(await act('edit',{id,rock:x}))openRock(id)}}))),
   el('div',{class:'row',style:'margin-top:12px'},el('button',{class:'main',textContent:T('Лететь сюда'),onclick:async()=>{if(await act('go',{id}))closeD()}}),
-   el('button',{textContent:r.done?T('Вернуть на карту'):T('Собрано'),onclick:async()=>{if(await act('done',{id,on:!r.done}))closeD()}}),
    el('button',{class:'danger',textContent:T('Удалить'),onclick:async()=>{if(await act('delete',{id}))closeD()}})))}
 const mapName=()=>((S.maps||[]).find(m=>m.id==S.map_id)||{}).name||''
 function nameMap(title,name,map,go){const n=el('input',{value:name}),o=map&&el('textarea',{rows:3,value:map.about}),h=map&&map.shard_id&&el('input',{value:map.shard})
@@ -165,25 +161,19 @@ const load_=()=>{file.value='';file.click()}
 const clear_=()=>ask(T('Очистить карту?'),T('«')+mapName()+T('»'),T('Очистить'),()=>act('map_clear',{id:S.map_id}))
 const drop=()=>ask(T('Удалить карту?'),T('«')+mapName()+T('»'),T('Удалить'),()=>act('map_delete',{id:S.map_id}))
 $('route').onclick=()=>act(S&&S.guiding?'stop':'start');$('skip').onclick=()=>act('skip')
-const isPlace=t=>/x:\s*-?\d.*y:\s*-?\d.*z:\s*-?\d/i.test(t)
-async function fromClipboard(field){try{const r=await fetch('/api/clipboard',{method:'POST',headers:{'X-Rock':'1'}}),t=r.ok?await r.text():'';if(!field.value&&isPlace(t))field.value=t.trim()}catch(e){}}
-// Every line of /showlocation becomes a point; nothing pasted means the ship's place.
-function addPoint(text){const t=el('textarea',{rows:3,value:text||'',placeholder:T('Место корабля')}),n=el('input',{placeholder:'BEXALITE'}),o=el('input')
- dialog(T('Добавить депозит'),el('div',{class:'fields'},el('label',{textContent:T('Координаты')},t),el('label',{textContent:T('Руда')},n),el('label',{textContent:T('Заметка')},o),el('button',{class:'main',textContent:T('Добавить'),onclick:async()=>{
-  const lines=t.value.split(/\r?\n/).filter(x=>x.trim());if(!lines.length)lines.push('')
-  while(lines.length){if(!await act('point',{text:lines[0],name:n.value,note:o.value})){t.value=lines.join('\n');return}lines.shift()}closeD()}})));t.focus();if(!text)fromClipboard(t)}
+function addPoint(){const n=el('input',{placeholder:'BEXALITE'}),o=el('input')
+ dialog(T('Добавить депозит'),el('div',{class:'fields'},el('label',{textContent:T('Руда')},n),el('label',{textContent:T('Заметка')},o),el('button',{class:'main',textContent:T('Добавить'),onclick:async()=>{if(await act('point',{name:n.value,note:o.value}))closeD()}})));n.focus()}
 $('update').onclick=()=>act('update')
 // The results come at once; the map and the game follow when the typing is over.
 $('find').oninput=()=>{clearTimeout(find.t);find();find.t=setTimeout(async()=>{find.t=0;await act('find',{text:$('find').value})},500)}
 $('ore').onchange=$('good').onchange=()=>{clearTimeout(find.t);find.t=0;$('find').value='';act('filter',{text:$('ore').value,on:$('good').checked})}
-$('add').onclick=()=>addPoint()
-addEventListener('paste',e=>{if($('dlg').open)return;const t=e.clipboardData.getData('text');if(isPlace(t)){e.preventDefault();addPoint(t.trim())}})
+$('add').onclick=addPoint
 $('more').onclick=()=>{const s=S.settings,size=s.map_size.map(v=>el('input',{value:v})),b={sound:T('Звуки'),overlay:T('Карта поверх игры'),hide_corridor:T('Не показывать коридор')},i={}
  const lang=el('select',{},...Object.entries({auto:T('Язык системы'),en:'English',uk:'Українська',ru:'Русский'}).map(([k,t])=>el('option',{value:k,textContent:t})));lang.value=s.language
  dialog(T('Настройки'),el('div',{class:'fields'},el('label',{textContent:T('Язык')},lang),el('label',{textContent:T('Размер карты, км')},el('span',{class:'size'},size[0],'×',size[1],'×',size[2])),...Object.entries(b).map(([k,t])=>el('span',{class:'check'},i[k]=el('input',{type:'checkbox',ariaLabel:t,checked:s[k]}),t)),
   el('button',{class:'main',textContent:T('Сохранить'),onclick:async()=>{const v={language:lang.value,map_size:size.map(x=>Number(x.value.replace(',','.'))||0)};for(const k in b)v[k]=i[k].checked;if(await act('settings',{values:v}))closeD()}})),
   el('details',{},el('summary',{textContent:T('Что программа видит на экране')}),el('pre',{style:'white-space:pre-wrap',textContent:(S.lines||[]).join('\n')||T('Пока ничего')})),
-  el('p',{class:'dim',textContent:T('Версия ')+S.version+T(' · Alt+ Insert проложить маршрут или снять выбор, Ж и Э листать депозиты, PageUp база здесь, Delete депозит добыт, End карта, Home лететь на базу, Shift+R сбросить маршрут')}))}
+  el('p',{class:'dim',textContent:T('Версия ')+S.version}))}
 // ---- 3D map ----
 const cv=$('c'),g=cv.getContext('2d')
 function draw(){if(!S)return

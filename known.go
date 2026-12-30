@@ -166,7 +166,7 @@ func (e *engine) recorded(ore string, way vec3, distance float64) bool {
 		for _, r := range m.Rocks {
 			to := r.Pos.sub(e.pos)
 			along := to.dot(way)
-			if r.Done || along <= 0 || math.Abs(to.length()-distance) > knownWithin || to.sub(way.scale(along)).length() > knownWithin {
+			if along <= 0 || math.Abs(to.length()-distance) > knownWithin || to.sub(way.scale(along)).length() > knownWithin {
 				continue
 			}
 			if oreKey(r.Name) == ore {

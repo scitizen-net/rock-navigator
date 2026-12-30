@@ -13,7 +13,7 @@ import (
 
 var errOldRuns = told("SCN Agent ещё запущен. Закрой его и запусти Rock Navigator ещё раз.")
 
-const appVersion = "1.0.1"
+const appVersion = "1.0.2"
 
 var (
 	logMu   sync.Mutex
@@ -123,20 +123,6 @@ func readFile(path string) error {
 	img := cropRGBA(src, src.Bounds())
 	fmt.Printf("== %s %dx%d\n", filepath.Base(path), img.Rect.Dx(), img.Rect.Dy())
 	t := time.Now()
-	if img.Rect.Dx()*1000/img.Rect.Dy()/10 == 140 { // a picture of a missed distance: the middle of the screen
-		ocr, err := newTextReader()
-		if err != nil {
-			return err
-		}
-		s, h := &screenReader{ocr: ocr}, float64(img.Rect.Dy())/0.52
-		words, err := s.words(img, img.Rect, 2, false)
-		fmt.Printf("%q %v\n", words.text(), err)
-		m, ok := s.readLaser(img, words, h)
-		fmt.Printf("laser %v %+v\n", ok, m)
-		m, ok = readDistance(img, h)
-		fmt.Printf("by samples %v %.1f\n", ok, m.Distance)
-		return nil
-	}
 	r := readDebugText(cropRGBA(img, debugArea(img.Rect.Dx(), img.Rect.Dy())), debugSizes[0], true)
 	fmt.Printf("position %.1f verified=%v place=%q zone=%q view=%v (%v)\n", r.Pos, r.Verified, r.Place, r.Zone, r.View, time.Since(t).Round(time.Millisecond))
 	ocr, err := newTextReader()

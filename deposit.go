@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -166,13 +168,14 @@ func (e *engine) takeOff() error {
 	}
 	var nearest *rock
 	for _, r := range m.Rocks { // only of those the map shows
-		if !r.Done && e.db.Settings.Filter.passes(r) && (nearest == nil || r.Pos.distance(e.pos) < nearest.Pos.distance(e.pos)) {
+		if e.db.Settings.Filter.passes(r) && (nearest == nil || r.Pos.distance(e.pos) < nearest.Pos.distance(e.pos)) {
 			nearest = r
 		}
 	}
 	if nearest == nil || nearest.Pos.distance(e.pos) > depositWithin {
 		return errNoDeposit
 	}
+	e.dropUndo()
 	d := &removed{At: at, Map: m}
 	var left []*rock
 	for _, c := range e.deposits(m.Rocks) {
@@ -199,6 +202,36 @@ func (e *engine) takeOff() error {
 	e.sound("done")
 	logLine(fmt.Sprintf("deposit of %d rocks removed", len(d.Rocks)))
 	return nil
+}
+
+func (e *engine) dropImages(rocks ...*rock) {
+	for _, r := range rocks {
+		if imageName.MatchString(r.Image) {
+			os.Remove(filepath.Join(e.dir, "images", r.Image))
+		}
+	}
+}
+
+func (e *engine) dropUndo() {
+	if e.undo != nil {
+		e.dropImages(e.undo.Rocks...)
+		e.undo = nil
+	}
+}
+
+func (e *engine) endUndo() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.undo != nil && e.now().Sub(e.undo.At) >= undoFor {
+		e.dropUndo()
+	}
+}
+
+func (e *engine) close() {
+	e.mu.Lock()
+	e.dropUndo()
+	e.mu.Unlock()
+	e.save()
 }
 
 // note is what the overlay says about a key.

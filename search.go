@@ -67,14 +67,12 @@ func (e *engine) search(query string) []found {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	for _, m := range e.db.Maps {
-		rocks, byID := []*rock{}, map[int]*rock{}
+		byID := map[int]*rock{}
 		for _, r := range m.Rocks {
-			if !r.Done {
-				rocks, byID[r.ID] = append(rocks, r), r
-			}
+			byID[r.ID] = r
 		}
 		foreign := e.foreign(m.Shard)
-		for _, c := range e.deposits(rocks) {
+		for _, c := range e.deposits(m.Rocks) {
 			at := map[string]int{} // by resource, its place in out
 			for _, id := range c.Rocks {
 				for name, q := range byID[id].resources() {

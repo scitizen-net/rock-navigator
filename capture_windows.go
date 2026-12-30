@@ -6,8 +6,6 @@ import (
 	"errors"
 	"image"
 	"unsafe"
-
-	"golang.org/x/sys/windows"
 )
 
 type screenCopy struct {
@@ -69,26 +67,4 @@ func newSurface(screen uintptr, w, h int, s *screenCopy) bool {
 	old, _, _ := selectObject.Call(dc, bitmap)
 	*s = screenCopy{dc, bitmap, old, bits, w, h}
 	return true
-}
-
-// clipboardText returns short text from the clipboard.
-func clipboardText() string {
-	if ok, _, _ := openClipboard.Call(0); ok == 0 {
-		return ""
-	}
-	defer closeClipboard.Call()
-	h, _, _ := getClipboardData.Call(13) // CF_UNICODETEXT
-	if h == 0 {
-		return ""
-	}
-	size, _, _ := globalSize.Call(h)
-	if size < 2 || size > 4096 {
-		return ""
-	}
-	p, _, _ := globalLock.Call(h)
-	if p == 0 {
-		return ""
-	}
-	defer globalUnlock.Call(h)
-	return windows.UTF16ToString(unsafe.Slice((*uint16)(*(*unsafe.Pointer)(unsafe.Pointer(&p))), size/2))
 }

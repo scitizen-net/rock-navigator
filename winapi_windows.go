@@ -45,8 +45,6 @@ var (
 	setForeground         = user32.NewProc("SetForegroundWindow")
 	getForegroundWindow   = user32.NewProc("GetForegroundWindow")
 	registerWindowMessage = user32.NewProc("RegisterWindowMessageW")
-	registerRawInput      = user32.NewProc("RegisterRawInputDevices")
-	getRawInput           = user32.NewProc("GetRawInputData")
 	registerHotKey        = user32.NewProc("RegisterHotKey")
 	messageBox            = user32.NewProc("MessageBoxW")
 	isWindowVisible       = user32.NewProc("IsWindowVisible")
@@ -56,10 +54,6 @@ var (
 	getClientRect         = user32.NewProc("GetClientRect")
 	clientToScreen        = user32.NewProc("ClientToScreen")
 	setDpiContext         = user32.NewProc("SetProcessDpiAwarenessContext")
-	openClipboard         = user32.NewProc("OpenClipboard")
-	closeClipboard        = user32.NewProc("CloseClipboard")
-	getClipboardData      = user32.NewProc("GetClipboardData")
-	clipboardSequence     = user32.NewProc("GetClipboardSequenceNumber")
 
 	createCompatibleDC = gdi32.NewProc("CreateCompatibleDC")
 	createDIBSection   = gdi32.NewProc("CreateDIBSection")
@@ -72,24 +66,9 @@ var (
 	notifyIcon    = shell32.NewProc("Shell_NotifyIconW")
 	getModule     = kernel32.NewProc("GetModuleHandleW")
 	attachToShell = kernel32.NewProc("AttachConsole")
-	globalSize    = kernel32.NewProc("GlobalSize")
-	globalLock    = kernel32.NewProc("GlobalLock")
-	globalUnlock  = kernel32.NewProc("GlobalUnlock")
 	playSound     = winmm.NewProc("PlaySoundW")
-	joyPosition   = winmm.NewProc("joyGetPosEx")
 	keyState      = user32.NewProc("GetAsyncKeyState")
 )
-
-// stickPresent: with a stick the ship may roll without the keyboard.
-func stickPresent() bool {
-	for id := range uintptr(16) {
-		info := [13]uint32{52, 0xff}
-		if r, _, _ := joyPosition.Call(id, uintptr(unsafe.Pointer(&info[0]))); r == 0 {
-			return true
-		}
-	}
-	return false
-}
 
 func keyHeld(key int) bool {
 	s, _, _ := keyState.Call(uintptr(key))

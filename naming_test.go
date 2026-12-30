@@ -57,11 +57,6 @@ func TestMapNamesItself(t *testing.T) {
 	if m.Name != "Моё" || e.about(m) != note {
 		t.Fatalf("%q %q", m.Name, e.about(m))
 	}
-	// Points pasted from far away do not get the ship's place.
-	e.run(command{Do: "point", Text: "Coordinates: x:1 y:2 z:3"})
-	if far := e.current(); far.System != "" || len(far.Places) != 0 {
-		t.Fatalf("%+v", far)
-	}
 }
 
 // Names read wrong again and again.

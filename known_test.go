@@ -52,7 +52,7 @@ func TestKnown(t *testing.T) {
 		{"the name is aside too", at("RAW ICE", 17300, 8, 0), func(l *rockLabel) { l.x += h / 2 / math.Tan(math.Pi/6) * math.Tan(8*math.Pi/180) }, true},
 	} {
 		e.db.Maps = []*place{{ID: 1, Rocks: []*rock{x.r}}}
-		e.moveTo(ship, c.t, "r_DisplayInfo")
+		e.moveTo(ship, c.t)
 		e.view, e.viewAt = &look, c.t
 		l := label
 		if x.label != nil {

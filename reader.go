@@ -5,7 +5,6 @@ import (
 	"image"
 	"image/draw"
 	"math"
-	"path/filepath"
 	"time"
 
 	xdraw "golang.org/x/image/draw"
@@ -23,7 +22,6 @@ type screenReader struct {
 	viewRow   int // where the view direction is printed
 	shardRow  int // and the shard
 	toldMiss  time.Time
-	missed    int
 	panel     *panelPlace
 	lost      int
 	lastFind  time.Time
@@ -255,8 +253,6 @@ func (s *screenReader) readScanner(img *image.RGBA, ship *vec3, at time.Time) {
 		}
 		if !ok && !pointed && at.Sub(s.toldMiss) > 30*time.Second {
 			s.toldMiss = at
-			s.missed = s.missed%20 + 1 // what it looked like, to learn from
-			savePNG(filepath.Join(s.engine.dir, "images", fmt.Sprintf("miss-%d.png", s.missed)), cropRGBA(img, middle))
 			logLine(fmt.Sprintf("distance to the rock not read: %q", words.text()))
 		}
 	}

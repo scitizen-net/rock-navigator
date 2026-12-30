@@ -7,9 +7,9 @@ type sample struct {
 	From     vec3    `json:"from"`
 	Distance float64 `json:"distance"`
 	Error    float64 `json:"error"`
-	Dir      *vec3   `json:"dir,omitempty"`   // where the player looked, when known
-	Loose    bool    `json:"loose,omitempty"` // Dir is only the ship's course
-	Sure     bool    `json:"sure,omitempty"`  // another picture gave the same place
+	Dir      *vec3   `json:"dir,omitempty"` // where the player looked, when known
+	Loose    bool    `json:"loose,omitempty"`
+	Sure     bool    `json:"sure,omitempty"` // another picture gave the same place
 }
 
 func locate(samples []sample) (vec3, float64) {
@@ -32,9 +32,6 @@ func locate(samples []sample) (vec3, float64) {
 	weights, best := 0.0, math.Inf(1)
 	for _, s := range seen {
 		e := math.Max(2, s.Distance*0.015+s.Error)
-		if s.Loose {
-			e = math.Max(10, s.Distance*0.07+s.Error)
-		}
 		sum = sum.add(s.From.add(s.Dir.scale(s.Distance)).scale(1 / (e * e)))
 		weights += 1 / (e * e)
 		best = math.Min(best, e)
@@ -50,7 +47,7 @@ func (s sample) confirms(o sample) bool {
 		return false
 	}
 	slack := 5 + s.Error + o.Error
-	if s.Dir != nil && o.Dir != nil && !s.Loose && !o.Loose {
+	if s.Dir != nil && o.Dir != nil {
 		// The view is printed in whole degrees.
 		p, q := s.From.add(s.Dir.scale(s.Distance)), o.From.add(o.Dir.scale(o.Distance))
 		return p.distance(q) <= slack+0.025*math.Max(s.Distance, o.Distance)
@@ -63,7 +60,7 @@ func elsewhere(a, b []sample) bool {
 	apart := false
 	for _, s := range a {
 		for _, o := range b {
-			if !s.Sure || s.Dir == nil || o.Dir == nil || s.Loose || o.Loose || s.From.distance(o.From) > 30 || min(s.Distance, o.Distance) < tooClose {
+			if !s.Sure || s.Dir == nil || o.Dir == nil || s.From.distance(o.From) > 30 || min(s.Distance, o.Distance) < tooClose {
 				continue
 			}
 			p, q := s.From.add(s.Dir.scale(s.Distance)), o.From.add(o.Dir.scale(o.Distance))

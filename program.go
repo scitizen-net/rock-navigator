@@ -78,7 +78,7 @@ func (p *program) currentGame() gameWindow {
 func (p *program) keepSaving() {
 	for ; ; time.Sleep(time.Second) {
 		p.engine.save()
-		p.engine.keepTrace()
+		p.engine.endUndo()
 	}
 }
 
@@ -94,7 +94,7 @@ func guard(what string, f func()) {
 }
 
 func (p *program) watchGame() {
-	seen, told := clipboardChanges(), ""
+	told := ""
 	for ; ; time.Sleep(500 * time.Millisecond) {
 		g := findGame()
 		if g.path != "" && p.currentGame().path == "" {
@@ -120,40 +120,6 @@ func (p *program) watchGame() {
 		p.engine.mu.Lock()
 		p.engine.game = status
 		p.engine.mu.Unlock()
-		changes := clipboardChanges()
-		if changes != seen && g.active {
-			if at, ok := parseShowLocation(clipboardText()); ok {
-				p.engine.takeShowLocation(at)
-			}
-		}
-		seen = changes
-	}
-}
-
-// watchControls sees which way the player strafes: see attitude.go.
-func (p *program) watchControls() {
-	var checked time.Time
-	usable, path := false, ""
-	for ; ; time.Sleep(40 * time.Millisecond) {
-		g := p.currentGame()
-		if !g.active {
-			// Whatever happens to the ship now is not seen.
-			mouseWay()
-			p.engine.setControls(controls{Roll: true}, 0, 0)
-			continue
-		}
-		if now := time.Now(); g.path != path || now.Sub(checked) > 10*time.Second {
-			if can := usualKeys(g.path) && !stickPresent(); can != usable || path == "" {
-				logLine(fmt.Sprintf("strafe keys usable: %v", can))
-				usable = can
-			}
-			checked, path = now, g.path
-		}
-		if x, y := mouseWay(); usable {
-			p.engine.setControls(controlsFrom(keyHeld), x, y)
-		} else {
-			p.engine.setControls(controls{Roll: true}, 0, 0)
-		}
 	}
 }
 

@@ -146,41 +146,6 @@ func TestMapKeepsStill(t *testing.T) {
 	}
 }
 
-func TestMapTurnsToTheChosenOne(t *testing.T) {
-	e, c, _ := testEngine(t)
-	pos := e.plan().Stops[0].Pos.add(vec3{-9000, -16000, 3000})
-	c.step(e, pos, "NyxStar")
-	for range 6 {
-		e.leaf(1)
-		for range 16 {
-			c.step(e, pos, "NyxStar")
-			e.overlay()
-		}
-		v := e.overlay()
-		to := v.Plan.Stops[v.Aim].Pos.sub(pos)
-		if !v.Only || angle(v.Look.Forward, vec3{to[0], to[1], 0}) > 1 {
-			t.Fatalf("%.1f degrees aside", angle(v.Look.Forward, vec3{to[0], to[1], 0}))
-		}
-		for range 40 {
-			c.step(e, pos, "NyxStar")
-			v = e.overlay()
-		}
-		if cam := shipCamera(pos, v.Radius, *v.Look, 330, 195); !cam.holds(to.add(pos), 0) {
-			t.Fatal("not on the map")
-		}
-		before := e.heading
-		c.step(e, to.add(pos).add(vec3{100, 900, 50}), "NyxStar")
-		e.overlay()
-		c.step(e, to.add(pos).add(vec3{-900, -100, -50}), "NyxStar")
-		e.overlay()
-		if e.heading != before {
-			t.Fatal("it turns beside the deposit")
-		}
-		e.fixes = nil
-		c.step(e, pos, "NyxStar")
-	}
-}
-
 // Set ROCK_PICTURES to look at the map with a chosen deposit.
 func TestDrawChosen(t *testing.T) {
 	e, c, _ := testEngine(t)
@@ -191,13 +156,11 @@ func TestDrawChosen(t *testing.T) {
 	}
 	dir := e.guidance().Pos.sub(pos).unit()
 	dir = dir.add(levelBasis(dir).Right.scale(0.5)).unit()
-	for i := range 60 {
+	for range 60 {
 		pos = pos.add(dir.scale(40))
 		c.step(e, pos, "NyxStar")
-		if i == 50 {
-			b := levelBasis(dir)
-			e.turned.up, e.turned.upAt = b.Up, c.t
-		}
+		b := levelBasis(dir)
+		e.view, e.viewAt = &b, c.t
 		e.overlay()
 	}
 	v := e.overlay()

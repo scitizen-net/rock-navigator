@@ -28,7 +28,6 @@ type rock struct {
 	Shard       string    `json:"shard,omitempty"`
 	Note        string    `json:"note,omitempty"`
 	Image       string    `json:"image,omitempty"`
-	Done        bool      `json:"done"`              // collected
 	Apart       int       `json:"apart,omitempty"`   // joined only with rocks of the same number (see keepApart)
 	Pending     bool      `json:"pending,omitempty"` // new, and the player was not told yet that it is saved
 	First       time.Time `json:"first"`
@@ -190,6 +189,11 @@ func (db *database) correct() {
 		}
 		for _, r := range m.Rocks {
 			r.correctNames()
+			for i := range r.Samples {
+				if x := &r.Samples[i]; x.Loose {
+					x.Dir, x.Loose = nil, false
+				}
+			}
 		}
 		m.joinTwins()
 		for _, r := range m.Rocks {
@@ -279,7 +283,7 @@ func (k *rock) join(r *rock) {
 	if r.Last.After(k.Last) {
 		k.Last = r.Last
 	}
-	k.Done, k.Pending = k.Done || r.Done, k.Pending && r.Pending
+	k.Pending = k.Pending && r.Pending
 }
 
 // noDistance is the error of a rock whose distance wasn't read.

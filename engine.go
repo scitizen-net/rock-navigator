@@ -34,7 +34,6 @@ type engine struct {
 	systemRead           string
 	pos                  vec3
 	posAt                time.Time
-	posSource            string
 	fixes                []fix
 	velocity             vec3
 	moving               bool
@@ -42,16 +41,13 @@ type engine struct {
 	viewAt               time.Time
 	viewFOV              float64 // printed beside it
 	viewDoubt            *basis  // read once and far from the last one
-	wide                 float64 // the map now
 	narrow               float64 // width of the map beside the scanner panel
-	viewMap              *basis  // the same for the map, without steps
-	viewMid              *basis  // halfway to it
+	rushes               bool
+	viewMap              *basis // the same for the map, without steps
+	viewMid              *basis // halfway to it
 	gaze                 gaze
 	glide                glide
-	turned               attitude // how the ship is turned, from its flight
-	angles               []angleAt
-	heading              float64 // what is ahead on the map, radians from the Y axis
-	headingAt            time.Time
+	turnedAt             time.Time
 	zoomAt               time.Time
 	radius               float64 // of the map around the ship
 	beside               bool    // a deposit is right here
@@ -84,8 +80,6 @@ type engine struct {
 	game, reader string // what is going on, for the page
 	lines        []string
 	dirty        bool
-	traced       []byte     // for flight.log
-	mouse        [2]float64 // its way since the last line there
 	saveErr      string
 	level        int
 	levelAt      time.Time
@@ -195,7 +189,7 @@ func (e *engine) takeReading(r debugReading, at time.Time) bool {
 	if e.zoneSeen >= 3 { // a name misread once must not get into the map
 		e.zone = r.Zone
 	}
-	e.moveTo(r.Pos, at, "r_DisplayInfo")
+	e.moveTo(r.Pos, at)
 	if m := e.current(); m != nil && m == e.mapNear(e.pos) {
 		e.describe(m)
 	}
@@ -249,57 +243,32 @@ func (e *engine) believable(p vec3, at time.Time) bool {
 	return false
 }
 
-func (e *engine) takeShowLocation(p vec3) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.now().Sub(e.posAt) > 3*time.Second || e.posSource != "r_DisplayInfo" {
-		e.moveTo(p, e.now(), "/showlocation")
-	}
-}
+const (
+	noseSpeed  = 12.0 // m/s; slower the course says little
+	courseFrom = 1100 * time.Millisecond
+)
 
-func (e *engine) moveTo(p vec3, at time.Time, source string) {
+func (e *engine) moveTo(p vec3, at time.Time) {
 	if n := len(e.fixes); n > 0 {
 		dt := at.Sub(e.fixes[n-1].t).Seconds()
 		if dt <= 0 {
 			return
 		}
-		// /showlocation comes once in a while: two of them are a course too.
-		longest := 4.0
-		if source == "/showlocation" {
-			longest = 600
-		}
-		if dt > longest || p.distance(e.fixes[n-1].p) > 5000*dt+200 {
+		if dt > 4 || p.distance(e.fixes[n-1].p) > 5000*dt+200 {
 			e.fixes = nil // a jump
 		}
 	}
 	e.fixes = append(e.fixes, fix{at, p})
-	window := 3 * time.Second
-	if source == "/showlocation" {
-		window = 10 * time.Minute
-		if len(e.fixes) > 2 {
-			e.fixes = e.fixes[len(e.fixes)-2:]
-		}
-	}
-	for len(e.fixes) > 2 && at.Sub(e.fixes[0].t) > window {
+	for len(e.fixes) > 2 && at.Sub(e.fixes[0].t) > 3*time.Second {
 		e.fixes = e.fixes[1:]
 	}
-	e.pos, e.posAt, e.posSource = p, at, source
+	e.pos, e.posAt = p, at
 	e.velocity, e.moving = velocityOf(e.fixes)
 	if v, ok := velocityOf(since(e.fixes, at.Add(-courseFrom))); ok && v.length() > noseSpeed {
 		e.velocity = v // fast enough to be known at once
 	}
-	if source == "r_DisplayInfo" {
-		had := e.turned.up != (vec3{})
-		e.turned.moved(p, at)
-		if has := e.turned.up != (vec3{}); has != had {
-			logLine(fmt.Sprintf("ship's side known: %v", has))
-		}
-	}
 	e.selectMap()
 	e.follow()
-	if source == "r_DisplayInfo" {
-		e.trace(at)
-	}
 }
 
 func since(f []fix, t time.Time) []fix {
@@ -334,14 +303,14 @@ func velocityOf(f []fix) (vec3, bool) {
 }
 
 func (e *engine) havePosition() bool {
-	if e.posAt.IsZero() {
-		return false
+	return !e.posAt.IsZero() && e.now().Sub(e.posAt) < 5*time.Second
+}
+
+func (e *engine) lastPlace() (vec3, error) {
+	if e.havePosition() || !e.posAt.IsZero() && !e.moving && e.now().Sub(e.posAt) < 15*time.Minute {
+		return e.pos, nil
 	}
-	age := e.now().Sub(e.posAt)
-	if e.posSource == "/showlocation" {
-		return age < 15*time.Minute
-	}
-	return age < 5*time.Second
+	return vec3{}, errNoPosition
 }
 
 // ---- maps ----
@@ -672,10 +641,6 @@ func (e *engine) takeScan(s scanResult, m *marker, ship *vec3, centred bool, pic
 				f = e.view.toOffset(m.Off[0], m.Off[1])
 			}
 			x.Dir = &f
-		} else if centred {
-			if f, ok := e.turned.ahead(at); ok {
-				x.Dir, x.Loose = &f, true
-			}
 		}
 		here = []sample{x}
 	}
@@ -748,7 +713,6 @@ func (e *engine) takeScan(s scanResult, m *marker, ship *vec3, centred bool, pic
 		e.aimed = 0
 	}
 	e.aimedAt = at
-	e.sightRock(o, m, centred, *ship, at)
 }
 
 // panelGone: nothing is under the crosshair any more.
@@ -774,30 +738,6 @@ func (e *engine) hush(o *observation, s scanResult, at time.Time) {
 		logLine(fmt.Sprintf("scan not recorded: %s: %s", why, s.brief()))
 	}
 	o.quiet = why
-}
-
-func (e *engine) sightRock(o *observation, m *marker, centred bool, ship vec3, at time.Time) {
-	k, i := e.db.find(o.rock)
-	if o.rock == 0 || k == nil {
-		return
-	}
-	r := k.Rocks[i]
-	to := r.Pos.sub(ship)
-	if r.Err > 0.1*to.length() {
-		return // where exactly it is from here is not known
-	}
-	had := e.turned.up != (vec3{})
-	var off *[2]float64
-	if m != nil && !centred {
-		if m.Off == nil {
-			return
-		}
-		off = m.Off
-	}
-	e.turned.sight(to, off, at)
-	if has := e.turned.up != (vec3{}); has != had {
-		logLine(fmt.Sprintf("ship's side known: %v (rock)", has))
-	}
 }
 
 // similarNumbers: equal, or one misread digit.
@@ -1116,6 +1056,7 @@ func (e *engine) record(o *observation, s scanResult, at time.Time) {
 				logLine(fmt.Sprintf("rock %d is rock %d: %s", r.ID, x.ID, s.brief()))
 				m, i := e.db.find(r.ID)
 				m.Rocks = slices.Delete(m.Rocks, i, i+1)
+				e.dropImages(r)
 				r, o.fresh = x, false
 				o.rock = x.ID
 			}
@@ -1129,7 +1070,7 @@ func (e *engine) record(o *observation, s scanResult, at time.Time) {
 			m := e.mapHere(p)
 			r = &rock{ID: e.db.next(), Pos: p, First: at, Pending: true}
 			e.keepApart(m, r, at)
-			e.undo = nil // the place has a new deposit: the key is for that one now
+			e.dropUndo() // the place has a new deposit: the key is for that one now
 			m.Rocks = append(m.Rocks, r)
 			logLine(fmt.Sprintf("rock %d recorded: %s; %s", r.ID, s.brief(), o.where(err)))
 			if e.mapID != m.ID && !e.pinned {
@@ -1411,12 +1352,7 @@ func (e *engine) plan() *plan {
 	if m == nil {
 		return p
 	}
-	var rocks []*rock
-	for _, r := range m.Rocks {
-		if !r.Done {
-			rocks = append(rocks, r)
-		}
-	}
+	rocks := m.Rocks
 	clusters := e.onlyWanted(m, e.deposits(rocks))
 	var all []vec3
 	for _, c := range clusters {
@@ -1576,7 +1512,6 @@ type guide struct {
 	Active   bool    `json:"active"`
 	Title    string  `json:"title"`
 	Base     bool    `json:"base"`
-	Total    int     `json:"total"`
 	Pos      vec3    `json:"pos"`
 	Distance float64 `json:"distance"`
 	Speed    float64 `json:"speed"`
@@ -1584,17 +1519,14 @@ type guide struct {
 	Angle    float64 `json:"angle"` // between the course and the target
 	Miss     float64 `json:"miss"`  // how far past it the course goes
 	Away     bool    `json:"away"`
-	Trend    int     `json:"trend"` // -1: the angle shrinks, 1: it grows
 	Level    int     `json:"level"`
 	HasTurn  bool    `json:"has_turn"`
 	Right    float64 `json:"right"` // degrees to turn
 	Up       float64 `json:"up"`
-	Aiming   bool    `json:"aiming"`  // it stands, and the angle is that of the view
-	ByView   bool    `json:"by_view"` // the turn is relative to the view, not to the nose
+	Aiming   bool    `json:"aiming"` // it stands, and the angle is that of the view
 	Arrived  bool    `json:"arrived"`
 	Lost     bool    `json:"lost"` // the position is not being read
 	Text     string  `json:"text"`
-	Seconds  float64 `json:"seconds"`
 }
 
 func (e *engine) targetPoint() (pos vec3, title string, ok bool) {
@@ -1610,38 +1542,6 @@ func (e *engine) targetPoint() (pos vec3, title string, ok bool) {
 	}
 	s := p.Stops[p.Target]
 	return s.Pos, s.Title, true
-}
-
-func (e *engine) look() *basis {
-	if e.view != nil {
-		return e.view
-	}
-	return e.turned.basis(e.now())
-}
-
-type angleAt struct {
-	t      time.Time
-	target vec3
-	angle  float64
-}
-
-// trend compares the angle to the target with the one a moment ago.
-func (e *engine) trend(target vec3, angle float64) int {
-	for i := len(e.angles) - 1; i >= 0; i-- {
-		a := e.angles[i]
-		if age := e.now().Sub(a.t); a.target != target || age > 3*time.Second {
-			break
-		} else if age > 900*time.Millisecond {
-			switch {
-			case angle < a.angle-0.7:
-				return -1
-			case angle > a.angle+0.7:
-				return 1
-			}
-			break
-		}
-	}
-	return 0
 }
 
 const (
@@ -1671,7 +1571,7 @@ func (e *engine) guidance() guide {
 	if !ok {
 		return g
 	}
-	g = guide{Active: true, Title: title, Base: e.toBase, Total: len(e.plan().Stops), Pos: target}
+	g = guide{Active: true, Title: title, Base: e.toBase, Pos: target}
 	if !e.havePosition() {
 		g.Lost, g.Text = true, tr("Нет координат: r_DisplayInfo 2")
 		return g
@@ -1679,11 +1579,7 @@ func (e *engine) guidance() guide {
 	to := target.sub(e.pos)
 	g.Distance, g.Speed, g.Moving = to.length(), e.velocity.length(), e.moving
 	g.Arrived = g.Distance < arriveMeters
-	look := e.look()
-	if e.view != nil {
-		look = e.seen()
-	}
-	g.ByView = e.view != nil
+	look := e.seen()
 	if look != nil && !g.Arrived {
 		g.HasTurn = true
 		g.Right, g.Up = look.offset(to)
@@ -1692,9 +1588,9 @@ func (e *engine) guidance() guide {
 		g.Level, g.Text = levelGood, tr("На месте")
 		return g
 	}
-	if !e.moving || g.ByView && g.Speed < corridorSlow {
+	if !e.moving || g.HasTurn && g.Speed < corridorSlow {
 		g.Text = tr("Стоишь")
-		if g.ByView { // it is aimed before the start
+		if g.HasTurn { // it is aimed before the start
 			g.Angle = angle(look.Forward, to)
 			g.Miss, g.Aiming = g.Distance*math.Sin(math.Min(g.Angle, 90)*math.Pi/180), true
 			g.Level = e.courseLevel(g.Distance, g.Angle)
@@ -1707,7 +1603,6 @@ func (e *engine) guidance() guide {
 	}
 	g.Angle = angle(e.velocity, to)
 	g.Away = g.Angle >= 90
-	g.Trend = e.trend(target, g.Angle)
 	g.Miss = g.Distance * math.Sin(math.Min(g.Angle, 90)*math.Pi/180)
 	switch g.Level = e.courseLevel(g.Distance, g.Angle); {
 	case g.Away:
@@ -1718,9 +1613,6 @@ func (e *engine) guidance() guide {
 		g.Text = tr("Пройдёшь мимо на ") + formatDistance(g.Miss)
 	default:
 		g.Text = tr("Неверный курс, мимо на ") + formatDistance(g.Miss)
-	}
-	if closing := e.velocity.dot(to.unit()); closing > 1 {
-		g.Seconds = g.Distance / closing
 	}
 	return g
 }
@@ -1749,11 +1641,6 @@ func (e *engine) follow() {
 		return
 	}
 	at := e.now()
-	if g.Moving {
-		if e.angles = append(e.angles, angleAt{at, g.Pos, g.Angle}); len(e.angles) > 16 {
-			e.angles = e.angles[1:]
-		}
-	}
 	if g.Arrived && !e.arrived {
 		e.arrived = true
 		e.sound("arrived")

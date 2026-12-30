@@ -93,12 +93,6 @@ func (e *engine) handler(host string) http.Handler {
 		}
 		w.Write([]byte("{}"))
 	})
-	mux.HandleFunc("POST /api/clipboard", func(w http.ResponseWriter, r *http.Request) {
-		text := clipboardText()
-		if _, ok := parseShowLocation(text); ok {
-			w.Write([]byte(text))
-		}
-	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != host && r.Host != strings.Replace(host, "127.0.0.1", "localhost", 1) {
 			http.Error(w, "forbidden", 403)

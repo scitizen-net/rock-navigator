@@ -120,7 +120,7 @@ func runProgram() {
 	<-p.desktop.leave
 	endTray()
 	closePanel()
-	e.save()
+	e.close()
 	logLine("closed")
 }
 
@@ -145,7 +145,6 @@ func (p *program) start() (err error) {
 	go p.watchView()
 	go p.drawOverlay()
 	go p.drawWay()
-	go p.watchControls()
 	go func() {
 		for range p.desktop.draw {
 			p.refresh()

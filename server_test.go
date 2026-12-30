@@ -4,6 +4,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestOtherSitesCannotReachTheBase(t *testing.T) {
@@ -49,8 +50,12 @@ func TestCommands(t *testing.T) {
 	if len(e.current().Rocks) != rocks-1 {
 		t.Fatal("not deleted")
 	}
-	do(command{Do: "point", Text: "x"}, false)
-	do(command{Do: "point", Text: "Coordinates: x:1 y:2 z:3", Name: "bexalite"}, true)
+	do(command{Do: "point"}, false)
+	e.pos, e.posAt = vec3{1, 2, 3}, e.now().Add(-time.Minute) // the ship stands, the player is in the window
+	do(command{Do: "point", Name: "bexalite"}, true)
+	e.moving = true
+	do(command{Do: "point"}, false)
+	e.moving, e.posAt = false, time.Time{}
 	if len(e.db.Maps) != 2 || len(e.current().Rocks) != 1 {
 		t.Fatal("a far point needs a new map")
 	}
@@ -62,22 +67,4 @@ func TestCommands(t *testing.T) {
 	do(command{Do: "map_clear", ID: e.db.Maps[0].ID}, true)
 	do(command{Do: "map_open", ID: e.db.Maps[0].ID}, true)
 	do(command{Do: "start"}, false)
-}
-
-func TestShowLocationFormats(t *testing.T) {
-	want := vec3{5432518939.12, -14320975267, -21163.5}
-	for _, s := range []string{
-		"Coordinates: x:5432518939.12 y:-14320975267 z:-21163.5",
-		"  coordinates: x: 5432518939.12, y: -14320975267, z: -21163.5\r\n",
-		"x:5432518939.12 y:-14320975267 z:-21163.5",
-	} {
-		if p, ok := parseShowLocation(s); !ok || p != want {
-			t.Errorf("%q: %v %v", s, p, ok)
-		}
-	}
-	for _, s := range []string{"", "x:1 y:2", "hello x:1 y:2 z:3", "Coordinates: x:a y:2 z:3"} {
-		if _, ok := parseShowLocation(s); ok {
-			t.Errorf("%q accepted", s)
-		}
-	}
 }

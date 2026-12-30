@@ -245,30 +245,26 @@ func (e *engine) overlay() overlayView {
 		return v
 	}
 	if e.havePosition() {
-		pos := e.pos
-		if e.posSource == "r_DisplayInfo" {
-			velocity := vec3{}
-			if e.moving {
-				velocity = e.velocity
-			}
-			pos = e.glide.move(e.pos, velocity, e.posAt, e.now())
+		velocity := vec3{}
+		if e.moving {
+			velocity = e.velocity
 		}
+		pos := e.glide.move(e.pos, velocity, e.posAt, e.now())
 		v.Pos, v.Read = &pos, e.pos
 	}
 	v.Look = e.turnMap()
 	if e.moving && v.Pos != nil {
 		d := e.velocity.unit()
-		if e.posSource == "r_DisplayInfo" && e.glide.course.length() > 1 {
+		if e.glide.course.length() > 1 {
 			d = e.glide.course.unit()
 		}
 		v.Course = &d
 	} else if e.view != nil {
 		v.Nose = &v.Look.Forward
 	}
-	if v.Wide = mapWidth; e.narrow > 0 {
+	if v.Wide = mapWidth; e.narrow > 0 && !e.rushing() {
 		v.Wide = e.narrow
 	}
-	e.wide = v.Wide
 	v.Only = v.Guide.Active && e.byHand()
 	v.Filter = e.db.Settings.Filter.String()
 	v.Near, v.Radius = e.zoom()
@@ -386,8 +382,8 @@ func (e *engine) closeRocks() (out []closeRock) {
 
 func (e *engine) turnMap() *basis {
 	at := e.now()
-	dt := math.Min(0.5, at.Sub(e.headingAt).Seconds())
-	e.headingAt = at
+	dt := math.Min(0.5, at.Sub(e.turnedAt).Seconds())
+	e.turnedAt = at
 	if e.view != nil { // in whole degrees: in two steps it neither jerks nor lags much
 		if e.viewMap == nil {
 			e.viewMap, e.viewMid = e.view, e.view
@@ -396,21 +392,20 @@ func (e *engine) turnMap() *basis {
 		mid := e.viewMid.toward(*e.seen(), k)
 		b := e.viewMap.toward(mid, k)
 		e.viewMid, e.viewMap = &mid, &b
-		return e.viewMap
 	}
-	e.viewMap = nil
-	if e.guiding && e.havePosition() {
-		if p, _, ok := e.targetPoint(); ok {
-			to := p.sub(e.pos)
-			// Right above, below or beside it any movement would turn the map.
-			if flat := math.Hypot(to[0], to[1]); flat > corridorNear && flat > 0.2*to.length() {
-				by := math.Remainder(math.Atan2(to[0], to[1])-e.heading, 2*math.Pi)
-				e.heading += by * (1 - math.Exp(-dt/0.4))
-			}
-		}
+	if e.viewMap == nil {
+		return &northUp
 	}
-	s, k := math.Sincos(e.heading)
-	return &basis{Forward: vec3{s, k, 0}, Right: vec3{k, -s, 0}, Up: vec3{0, 0, 1}}
+	return e.viewMap
+}
+
+func (e *engine) rushing() bool {
+	speed := 0.0
+	if e.havePosition() {
+		speed = e.velocity.length()
+	}
+	e.rushes = speed > rushing+100 || e.rushes && speed > rushing
+	return e.rushes
 }
 
 func (e *engine) zoom() (near, radius float64) {
@@ -436,19 +431,12 @@ func (e *engine) zoom() (near, radius float64) {
 	// A little wider on the way out, or the map would jump at the border.
 	closest := show[0].distance(e.pos)
 	e.beside = closest < closeFrom || e.beside && closest < closeFrom+300
-	want, look := nearRadius, e.turnMap()
+	want := nearRadius
 	for _, p := range show[:min(2, len(show))] {
 		if e.beside {
 			break
 		}
-		if e.view != nil {
-			want = math.Max(want, p.distance(e.pos)*k)
-			continue
-		}
-		want = math.Max(want, p.distance(e.pos)*1.1)
-		for !shipCamera(e.pos, want, *look, e.wide/2-15, 195).holds(p, 30) { // it stands still, so this fits exactly
-			want *= 1.03
-		}
+		want = math.Max(want, p.distance(e.pos)*k)
 	}
 	want = math.Min(want, most)
 	if e.radius == 0 {
@@ -541,11 +529,6 @@ func clipBall(a, b, center vec3, r float64) (vec3, vec3, bool) {
 	return a.add(d.scale(t0)), a.add(d.scale(t1)), true
 }
 
-func (k mapCamera) holds(p vec3, margin float64) bool {
-	x, y, _ := k.view(p)
-	return math.Abs(x-k.midX) <= (k.halfW-margin)*k.extent && math.Abs(y-k.midY) <= (k.halfH-margin)*k.extent
-}
-
 var northUp = basis{Forward: vec3{0, 1, 0}, Right: vec3{1, 0, 0}, Up: vec3{0, 0, 1}}
 
 func circleAround(p vec3, r float64, look basis) []vec3 {
@@ -590,7 +573,7 @@ func drawMap(v overlayView, scale float64) *image.RGBA {
 	}
 	if s, col := v.Guide.offCourse(); v.Guide.Active {
 		length := c.label(wide/2, y, 13, true, 1, col, s)
-		if g := v.Guide; g.HasTurn && !g.Arrived && g.Level != levelGood && !(g.ByView && math.Hypot(g.Right, g.Up) < 3) { // where to turn, on the screen
+		if g := v.Guide; g.HasTurn && !g.Arrived && g.Level != levelGood && math.Hypot(g.Right, g.Up) >= 3 { // where to turn, on the screen
 			x, y := wide/2-length/2-20, y-5
 			c.plate(x-12, y-12, 24, 24)
 			sn, cs := math.Sincos(math.Atan2(g.Right, g.Up))
@@ -1075,14 +1058,13 @@ const (
 	corridorNear   = 3000 // metres: no getting lost any more
 	corridorExact  = 1.5  // degrees, what is written as 1°
 	corridorSlow   = 30   // m/s: here one looks for rocks, not for the way
-	corridorFrames = 3
-	corridorArc    = 5   // frames of the arc to a place that is seen
+	corridorFrames = 5
 	corridorStep   = 0.7 // every frame is so much smaller than the one before it
 )
 
 func (w *corridor) draw(g guide, now time.Time, focal, scale float64) *image.RGBA {
 	stands := !g.Moving || g.Speed < corridorSlow
-	if !g.Active || g.Lost || g.Arrived || stands && !g.Aiming || g.Distance < corridorNear {
+	if !g.HasTurn || g.Lost || g.Arrived || stands && !g.Aiming || g.Distance < corridorNear {
 		*w = corridor{}
 		return nil
 	}
@@ -1108,20 +1090,11 @@ func (w *corridor) draw(g guide, now time.Time, focal, scale float64) *image.RGB
 		return nil
 	}
 	const cx, cy = corridorWidth / 2.0, corridorHeight / 2.0
-	var tx, ty float64
-	frames := corridorFrames
-	if g.HasTurn {
-		x, y := math.Tan(math.Min(math.Abs(g.Right), 85)*math.Pi/180), math.Tan(math.Min(math.Abs(g.Up), 85)*math.Pi/180)
-		y *= math.Sqrt(1 + x*x) // Up is measured from the turned plane
-		tx, ty = math.Copysign(x*focal, g.Right), math.Copysign(y*focal, -g.Up)
-		least := math.Pow(corridorStep, corridorFrames) * 0.75
-		mostX, mostY := corridorOuterX*least, corridorOuterY*least
-		if g.ByView {
-			frames, mostX, mostY = corridorArc, corridorWidth/2-140, corridorHeight/2-60
-		}
-		if k := math.Max(math.Abs(tx)/mostX, math.Abs(ty)/mostY); k > 1 {
-			tx, ty = tx/k, ty/k
-		}
+	x, y := math.Tan(math.Min(math.Abs(g.Right), 85)*math.Pi/180), math.Tan(math.Min(math.Abs(g.Up), 85)*math.Pi/180)
+	y *= math.Sqrt(1 + x*x) // Up is measured from the turned plane
+	tx, ty := math.Copysign(x*focal, g.Right), math.Copysign(y*focal, -g.Up)
+	if k := math.Max(math.Abs(tx)/(corridorWidth/2-140), math.Abs(ty)/(corridorHeight/2-60)); k > 1 {
+		tx, ty = tx/k, ty/k
 	}
 	if w.at.IsZero() {
 		w.tx, w.ty = tx, ty
@@ -1143,15 +1116,12 @@ func (w *corridor) draw(g guide, now time.Time, focal, scale float64) *image.RGB
 	w.at = now
 	c := newCanvas(corridorWidth, corridorHeight, scale)
 	col := levelColor[level]
-	for i := frames - 1; i >= 0; i-- { // the far ones first
+	for i := corridorFrames - 1; i >= 0; i-- { // the far ones first
 		away := float64(i) + 1 - w.phase // 0 is at the ship
 		size := math.Pow(corridorStep, away)
 		width, height := corridorOuterX*size, corridorOuterY*size*0.6
-		t := away / float64(frames)
-		bend := t * t * (3 - 2*t)
-		if g.ByView {
-			bend = t * t // straight ahead at first
-		}
+		t := away / corridorFrames
+		bend := t * t // straight ahead at first
 		x, y := cx+w.tx*bend, cy+w.ty*bend
 		// Out of the distance they come slowly, past the ship they melt away.
 		seen := math.Min(1, (1-t)*4) * math.Min(1, away/0.8) * strong
@@ -1181,7 +1151,7 @@ func (w *corridor) point(g guide, d float64) {
 	su, cu := math.Sincos(g.Up * math.Pi / 180)
 	x, y := sr*cu, -su
 	off := math.Atan2(math.Hypot(x, y), cr*cu) * 180 / math.Pi
-	w.turned = g.HasTurn && (off > corridorExact+0.5 || w.turned && off > corridorExact-0.5)
+	w.turned = off > corridorExact+0.5 || w.turned && off > corridorExact-0.5
 	if !w.turned {
 		w.arrow = math.Max(0, w.arrow-d*4)
 		return
@@ -1242,7 +1212,7 @@ type spotter struct {
 func (s *spotter) place(g guide, now time.Time, focal float64, size image.Point) (x, y int, ok bool) {
 	right, up := g.Right*math.Pi/180, g.Up*math.Pi/180
 	edge := float64(size.Y) / 40
-	if ahead := math.Cos(right) * math.Cos(up); g.Active && !g.Lost && !g.Arrived && g.HasTurn && g.ByView && g.Distance > corridorNear && ahead > 0.1 {
+	if ahead := math.Cos(right) * math.Cos(up); g.Active && !g.Lost && !g.Arrived && g.HasTurn && g.Distance > corridorNear && ahead > 0.1 {
 		tx, ty := math.Tan(right)*focal, -math.Tan(up)/math.Cos(right)*focal
 		if !s.seen {
 			s.x, s.y = tx, ty
@@ -1272,7 +1242,7 @@ func drawSpot(title string, scale float64) *image.RGBA {
 
 // behind: the player looks away from it, there is nothing to lead to.
 func (g guide) behind() bool {
-	return g.ByView && math.Cos(g.Right*math.Pi/180)*math.Cos(g.Up*math.Pi/180) <= 0
+	return g.HasTurn && math.Cos(g.Right*math.Pi/180)*math.Cos(g.Up*math.Pi/180) <= 0
 }
 
 const guideWidth, guideHeight = 560, 100

@@ -31,8 +31,8 @@ func TestReadsRealDebugText(t *testing.T) {
 	if !r.OK || !r.Verified || r.Pos.distance(want) > 0.01 {
 		t.Fatalf("position %v ok=%v verified=%v", r.Pos, r.OK, r.Verified)
 	}
-	if r.Zone != "glaciemring_segment_mission_genrl_002-007" || r.Local.distance(vec3{-41230.7, -205771.8, 20430.5}) > 0.01 {
-		t.Fatalf("zone %q %v", r.Zone, r.Local)
+	if r.Zone != "glaciemring_segment_mission_genrl_002-007" {
+		t.Fatalf("zone %q", r.Zone)
 	}
 	if r.Place != "NyxStar" || r.View != nil {
 		t.Fatalf("place %q view %v", r.Place, r.View)

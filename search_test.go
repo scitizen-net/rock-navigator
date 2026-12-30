@@ -7,18 +7,17 @@ func TestSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ore := func(id int, x float64, done bool, parts ...part) *rock {
-		return &rock{ID: id, Name: parts[0].Name, Parts: parts, Pos: vec3{x, 0, 0}, Err: 5, Done: done}
+	ore := func(id int, x float64, parts ...part) *rock {
+		return &rock{ID: id, Name: parts[0].Name, Parts: parts, Pos: vec3{x, 0, 0}, Err: 5}
 	}
 	e.shard = "here"
 	e.db.Maps = []*place{
 		{ID: 1, Name: "first", Shard: "here", Rocks: []*rock{
-			ore(10, 0, false, part{10, "GOLD (ORE)", 600, false}, part{20, "BEXALITE (RAW)", 710, false}, part{70, "INERT MATERIALS", 0, false}),
-			ore(11, 50, false, part{10, "GOLD (ORE)", 900, false}),
-			ore(12, 9e4, true, part{10, "GOLD (ORE)", 1000, false}),
+			ore(10, 0, part{10, "GOLD (ORE)", 600, false}, part{20, "BEXALITE (RAW)", 710, false}, part{70, "INERT MATERIALS", 0, false}),
+			ore(11, 50, part{10, "GOLD (ORE)", 900, false}),
 			{ID: 13, Name: "BORASE (ORE)", Pos: vec3{3e5, 0, 0}},
 		}},
-		{ID: 2, Name: "second", Shard: "there", Rocks: []*rock{ore(20, 0, false, part{10, "GOLD (ORE)", 950, false})}},
+		{ID: 2, Name: "second", Shard: "there", Rocks: []*rock{ore(20, 0, part{10, "GOLD (ORE)", 950, false})}},
 	}
 	for _, c := range []struct {
 		query string
