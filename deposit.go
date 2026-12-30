@@ -18,7 +18,7 @@ const (
 	undoFor       = 10 * time.Second // the key pressed again brings the deposit back
 )
 
-var errNoDeposit = told("рядом нет депозита")
+var errNoDeposit = told("рядом нет месторождений")
 
 type removed struct {
 	At    time.Time
@@ -152,7 +152,7 @@ func (e *engine) takeOff() error {
 	at := e.now()
 	if u := e.undo; u != nil && at.Sub(u.At) < undoFor && slices.Contains(e.db.Maps, u.Map) {
 		u.Map.Rocks = append(u.Map.Rocks, u.Rocks...)
-		e.undo, e.noteAt, e.note = nil, at, note{tr("Депозит возвращён!"), u.Title}
+		e.undo, e.noteAt, e.note = nil, at, note{tr("Удаление отменено"), u.Title}
 		e.obs = nil
 		e.changed()
 		e.sound("saved")
@@ -197,7 +197,7 @@ func (e *engine) takeOff() error {
 		e.goOn()
 	}
 	e.undo, e.noteAt, e.obs, e.lastScan = d, at, nil, 0
-	e.note = note{tr("Депозит удалён!"), d.Title}
+	e.note = note{tr("Месторождение удалено"), tr("нажмите ещё раз для отмены")}
 	e.changed()
 	e.sound("done")
 	logLine(fmt.Sprintf("deposit of %d rocks removed", len(d.Rocks)))

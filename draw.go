@@ -562,7 +562,7 @@ func drawMap(v overlayView, scale float64) *image.RGBA {
 		y -= 20
 	}
 	if v.Plan.Cube == nil {
-		hint := tr("Депозитов нет")
+		hint := tr("Месторождений нет")
 		if v.Foreign {
 			hint = tr("Карта другого шарда")
 		} else if v.Filter != "" {
@@ -1259,13 +1259,13 @@ func (c *canvas) panel(width float64, col color.Color, paint func(c *canvas, wid
 
 // drawScan says what became of the rock the player looks at.
 func drawScan(c *canvas, v overlayView) {
-	col, head := levelColor[levelClose], tr("Сканирую депозит...")
+	col, head := levelColor[levelClose], tr("Сканирую камень...")
 	switch {
 	case v.Busy:
 	case v.Told == toldSaved:
-		col, head = levelColor[levelGood], tr("Депозит сохранён!")
+		col, head = levelColor[levelGood], tr("Камень сохранён!")
 	case v.Told == toldKnown:
-		col, head = colorStop, tr("Депозит уже есть в базе!")
+		col, head = colorStop, tr("Камень уже есть в базе!")
 	case v.Told == toldNews:
 		col, head = levelColor[levelGood], tr("Обновляю параметры:")
 	}

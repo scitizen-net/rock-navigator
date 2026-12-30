@@ -231,8 +231,10 @@ func (p *program) fillTray() {
 		return item
 	}
 	add(menuPage, func() string { return tr("Открыть") }, nil)
-	add(menuRoute, func() string { return tr("Маршрут через все депозиты") + " (Alt+Insert)" }, func(settings) bool { return p.engine.routing() })
-	add(menuOverlay, func() string { return tr("Карта поверх игры") + " (Alt+End)" }, func(s settings) bool { return s.Overlay })
+	add(menuRoute, func() string {
+		return tr("Маршрут по всем месторождениям") + " (Alt+Insert)"
+	}, func(settings) bool { return p.engine.routing() })
+	add(menuOverlay, func() string { return tr("Оверлей") + " (Alt+End)" }, func(s settings) bool { return s.Overlay })
 	add(menuCorridor, func() string { return tr("Коридор движения") }, func(s settings) bool { return !s.HideCorridor })
 	add(menuSound, func() string { return tr("Звуки") }, func(s settings) bool { return s.Sound })
 	systray.AddSeparator()

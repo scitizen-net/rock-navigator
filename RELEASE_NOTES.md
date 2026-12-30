@@ -1,7 +1,7 @@
-- Стрелка, скобки и место камня считаются по направлению взгляда на экране.
-- На экранах 16:9 карта в полёте видна во всю ширину.
+- Сообщение после Alt+Delete подсказывает, как отменить удаление.
+- Понятнее надписи в окне и оверлее.
 
 ---
 
-- The arrow, the brackets and a rock's place follow the view direction on the screen.
-- On 16:9 screens the map has its full width in flight.
+- The message after Alt+Delete says how to undo it.
+- Clearer Russian and Ukrainian texts.

@@ -20,7 +20,7 @@ func TestRefusedKeyTellsWhy(t *testing.T) {
 	c.step(e, beltOrigin.add(vec3{300000, 300000, 300000}), "NyxStar")
 	c.step(e, beltOrigin.add(vec3{300000, 300000, 300000}), "NyxStar")
 	e.refuse(e.run(command{Do: "mined"}))
-	if n := e.noteNow(); n == nil || n.Head != "Рядом нет депозита" || n.Rock != "" {
+	if n := e.noteNow(); n == nil || n.Head != "Рядом нет месторождений" || n.Rock != "" {
 		t.Fatalf("%+v", n)
 	}
 	c.t = c.t.Add(toldFor)

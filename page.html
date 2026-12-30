@@ -53,8 +53,8 @@ table{border-collapse:collapse;width:100%}td,th{padding:3px 6px;text-align:left;
  <span class="gap"></span>
  <button id="update" class="main" hidden></button>
  <button id="route">Проложить маршрут</button>
- <button id="skip">Следующий депозит</button>
- <button id="add">Добавить депозит</button>
+ <button id="skip">Следующее месторождение</button>
+ <button id="add">Добавить камень</button>
  <button id="more">Настройки</button>
 </header>
 <div id="status"><span id="where"></span><span id="guide"></span><span id="err" style="color:var(--bad)"></span></div>
@@ -116,12 +116,12 @@ const hitRow=h=>el('button',{class:'rock'+(picked==h.rock?' on':''),onclick:asyn
 function side(){if(hits){$('side').replaceChildren(el('h2',{textContent:hits.length?T('Найдено ')+hits.length:T('Ничего не найдено'),style:'margin:0 0 10px'}),hits.length?el('div',{class:'stop'},...hits.map(hitRow)):'');return}
  const p=S.plan||{},out=[]
  const stops=p.stops||[]
- out.push(el('div',{class:'row',style:'margin-bottom:10px'},el('h2',{textContent:stops.length?T('Депозитов ')+stops.length+(S.routing?T(' · путь ')+far(p.length):''):T('Депозитов нет')}),el('span',{class:'gap'})))
+ out.push(el('div',{class:'row',style:'margin-bottom:10px'},el('h2',{textContent:stops.length?T('Месторождений ')+stops.length+(S.routing?T(' · путь ')+far(p.length):''):T('Месторождений нет')}),el('span',{class:'gap'})))
  const b=S.base;if(b)out.push(el('div',{class:'stop',home:b},el('div',{class:'top'},el('span',{class:'house'}),el('span',{textContent:baseName(b)}),el('span',{class:'gap'}),el('span',{class:'away'})),el('div',{class:'do'},
   el('button',{textContent:T('Лететь'),onclick:()=>act('to_base')}),el('button',{textContent:T('Переименовать'),onclick:()=>nameMap(T('Название базы'),baseName(b),null,name=>act('base_rename',{name}))}),el('button',{class:'danger',title:T('Удалить'),textContent:'✕',onclick:()=>ask(T('Удалить базу?'),baseName(b),T('Удалить'),()=>act('base_delete'))}))))
  stops.forEach((s,i)=>out.push(el('div',{stop:s,class:'stop'+(i==p.target?' next':'')},
   el('div',{class:'top'},el('span',{class:'num',style:'background:'+qColor(s)}),el('span',{textContent:s.title}),el('span',{class:'gap'}),el('span',{class:'away'})),el('div',{class:'do'},
-   el('button',{textContent:T('Лететь'),onclick:()=>act('go',{id:s.rocks[0]})}),el('button',{class:'danger',title:T('Удалить'),textContent:'✕',onclick:()=>ask(T('Удалить депозит?'),s.title+(s.rocks.length>1?T('. Все её камни: ')+s.rocks.length:''),T('Удалить'),()=>act('delete',{ids:s.rocks}))})),
+   el('button',{textContent:T('Лететь'),onclick:()=>act('go',{id:s.rocks[0]})}),el('button',{class:'danger',title:T('Удалить'),textContent:'✕',onclick:()=>ask(T('Удалить месторождение?'),s.title+(s.rocks.length>1?T('. Все его камни: ')+s.rocks.length:''),T('Удалить'),()=>act('delete',{ids:s.rocks}))})),
   ...s.rocks.map(byId).filter(Boolean).map(rockRow))))
  $('side').replaceChildren(...out);near()}
 // The distance at every deposit, the nearest first; moves the rows only when the order changes.
@@ -162,13 +162,13 @@ const clear_=()=>ask(T('Очистить карту?'),T('«')+mapName()+T('»')
 const drop=()=>ask(T('Удалить карту?'),T('«')+mapName()+T('»'),T('Удалить'),()=>act('map_delete',{id:S.map_id}))
 $('route').onclick=()=>act(S&&S.guiding?'stop':'start');$('skip').onclick=()=>act('skip')
 function addPoint(){const n=el('input',{placeholder:'BEXALITE'}),o=el('input')
- dialog(T('Добавить депозит'),el('div',{class:'fields'},el('label',{textContent:T('Руда')},n),el('label',{textContent:T('Заметка')},o),el('button',{class:'main',textContent:T('Добавить'),onclick:async()=>{if(await act('point',{name:n.value,note:o.value}))closeD()}})));n.focus()}
+ dialog(T('Добавить камень'),el('div',{class:'fields'},el('label',{textContent:T('Руда')},n),el('label',{textContent:T('Заметка')},o),el('button',{class:'main',textContent:T('Добавить'),onclick:async()=>{if(await act('point',{name:n.value,note:o.value}))closeD()}})));n.focus()}
 $('update').onclick=()=>act('update')
 // The results come at once; the map and the game follow when the typing is over.
 $('find').oninput=()=>{clearTimeout(find.t);find();find.t=setTimeout(async()=>{find.t=0;await act('find',{text:$('find').value})},500)}
 $('ore').onchange=$('good').onchange=()=>{clearTimeout(find.t);find.t=0;$('find').value='';act('filter',{text:$('ore').value,on:$('good').checked})}
 $('add').onclick=addPoint
-$('more').onclick=()=>{const s=S.settings,size=s.map_size.map(v=>el('input',{value:v})),b={sound:T('Звуки'),overlay:T('Карта поверх игры'),hide_corridor:T('Не показывать коридор')},i={}
+$('more').onclick=()=>{const s=S.settings,size=s.map_size.map(v=>el('input',{value:v})),b={sound:T('Звуки'),overlay:T('Оверлей'),hide_corridor:T('Не показывать коридор')},i={}
  const lang=el('select',{},...Object.entries({auto:T('Язык системы'),en:'English',uk:'Українська',ru:'Русский'}).map(([k,t])=>el('option',{value:k,textContent:t})));lang.value=s.language
  dialog(T('Настройки'),el('div',{class:'fields'},el('label',{textContent:T('Язык')},lang),el('label',{textContent:T('Размер карты, км')},el('span',{class:'size'},size[0],'×',size[1],'×',size[2])),...Object.entries(b).map(([k,t])=>el('span',{class:'check'},i[k]=el('input',{type:'checkbox',ariaLabel:t,checked:s[k]}),t)),
   el('button',{class:'main',textContent:T('Сохранить'),onclick:async()=>{const v={language:lang.value,map_size:size.map(x=>Number(x.value.replace(',','.'))||0)};for(const k in b)v[k]=i[k].checked;if(await act('settings',{values:v}))closeD()}})),

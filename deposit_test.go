@@ -183,27 +183,27 @@ func TestPointStaysOpen(t *testing.T) {
 
 func TestMinedDeposit(t *testing.T) {
 	l, m, at := start(t)
-	key := func(want string) {
+	key := func(want, line string) {
 		t.Helper()
 		if err := l.e.run(command{Do: "mined"}); err != nil {
 			t.Fatal(err)
 		}
-		if n := l.e.overlay().Note; n == nil || n.Head != want || n.Rock != "BEXALITE Q632" {
+		if n := l.e.overlay().Note; n == nil || n.Head != want || n.Rock != line {
 			t.Fatalf("%+v", n)
 		}
 	}
 	stops := len(l.e.plan().Stops)
-	key("Депозит удалён!")
+	key("Месторождение удалено", "нажмите ещё раз для отмены")
 	if len(m.Rocks) != 30 || len(l.e.plan().Stops) != stops-1 {
 		t.Fatal(len(m.Rocks))
 	}
 	l.pause(5 * time.Second)
-	key("Депозит возвращён!")
+	key("Удаление отменено", "BEXALITE Q632")
 	if len(m.Rocks) != 31 || len(l.e.plan().Stops) != stops {
 		t.Fatal(len(m.Rocks))
 	}
 	l.pause(time.Second)
-	key("Депозит удалён!")
+	key("Месторождение удалено", "нажмите ещё раз для отмены")
 	l.pause(undoFor)
 	if l.e.overlay().Note != nil {
 		t.Fatal("still said")
