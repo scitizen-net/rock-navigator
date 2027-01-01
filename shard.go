@@ -30,6 +30,9 @@ func readShard(g *gray, size float64) (shard string, row int) {
 			}
 			out, x = append(out, byte(r)), at+set.advance
 		}
+		if len(out) == 0 {
+			return "", 0
+		}
 		if float64(g.w)-x < 1.5*set.advance && shardPattern.Match(out) {
 			return string(out), h.y
 		}
@@ -42,7 +45,7 @@ const (
 	shardWaits = 10 * time.Second // for the shard, before a rock is recorded without it
 	knownReads = 3                // equal readings of a shard that has a map
 	newReads   = 10               // and of one that has none
-	leftAfter  = 15 * time.Second // without coordinates: the next shard may be another
+	leftAfter  = 5 * time.Second  // without the row of the shard: the next one may be another
 )
 
 func (e *engine) readShardAs(shard string, at time.Time) {

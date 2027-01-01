@@ -26,7 +26,7 @@ type engine struct {
 	system, zone, shard  string
 	playing              bool
 	printedAt            time.Time  // when any text of r_DisplayInfo was last seen
-	goneFrom             time.Time  // since when no coordinates are seen
+	goneFrom             time.Time  // since when no shard is printed
 	known                *knownMark // beside what the scanner names
 	shardRead            string     // the last reading, how many like it and since when
 	shardReads           int
@@ -170,11 +170,11 @@ func (e *engine) takeReading(r debugReading, at time.Time) bool {
 	if r.printed || r.OK {
 		e.printedAt = at
 	}
-	if r.OK {
+	if r.shardRow > 0 {
 		e.goneFrom = time.Time{}
-	} else if e.goneFrom.IsZero() {
+	} else if r.whole && e.goneFrom.IsZero() {
 		e.goneFrom = at
-	} else if e.shard != "" && at.Sub(e.goneFrom) > leftAfter {
+	} else if r.whole && e.shard != "" && at.Sub(e.goneFrom) > leftAfter {
 		e.forgetShard()
 	}
 	e.readSystem(systemName(r.Place))

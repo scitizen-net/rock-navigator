@@ -311,6 +311,7 @@ type debugReading struct {
 	viewRow  int      // where CamDir is printed; 0 when it is not
 	shard    string   // "" when it is not printed or not clear
 	shardRow int
+	whole    bool // all rows were looked for
 	printed  bool // any row of r_DisplayInfo is there
 }
 
@@ -434,6 +435,7 @@ func readDebugText(img *image.RGBA, size float64, all bool) debugReading {
 		r.Place = strings.Trim(narrow.run(&g, h.x+9*narrow.advance, h.y, 1, 40, debugAlphabet), ": ")
 		r.Lines = append(r.Lines, "location: "+r.Place)
 	}
+	r.whole = true
 	return r
 }
 

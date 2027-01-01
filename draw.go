@@ -458,12 +458,10 @@ func (e *engine) statusText() string {
 	switch {
 	case e.game != "":
 		return e.game
-	case !e.havePosition() && e.printed():
+	case e.shard == "" && e.printed():
 		return tr("Не в игре")
 	case !e.havePosition():
 		return tr("Нет координат: r_DisplayInfo 2")
-	case e.shard == "":
-		return tr("Шард не определён")
 	case e.reader != "":
 		return e.reader
 	}

@@ -88,7 +88,6 @@ var translations = map[string][2]string{
 	"Месторождений нет":               {"No deposits", "Родовищ немає"},
 	"Карта другого шарда":             {"Map of another shard", "Карта іншого шарда"},
 	"Не в игре":                       {"Not in the game", "Не в грі"},
-	"Шард не определён":               {"Shard not read yet", "Шард не визначено"},
 	"и ещё %d":                        {"and %d more", "і ще %d"},
 	"Курс неизвестен":                 {"Course unknown", "Курс невідомий"},
 	"Удаляешься, %.0f°":               {"Moving away, %.0f°", "Віддаляєшся, %.0f°"},

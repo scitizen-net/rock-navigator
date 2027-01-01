@@ -168,15 +168,23 @@ func TestNoMapBeforeTheShardIsKnown(t *testing.T) {
 	if v := e.overlay(); e.mapID != nyx || v.Hidden || v.Plan.Cube == nil {
 		t.Fatal("this shard's map must open")
 	}
-	c.t = c.t.Add(time.Minute)
-	e.takeReading(debugReading{printed: true}, c.t)
-	if v := e.overlay(); e.shard != nyxShard || !v.Hidden || v.Status != "Не в игре" {
+	// In the menu coordinates are printed too, but no shard.
+	menu := func(times int) overlayView {
+		for range times {
+			c.t = c.t.Add(3 * time.Second)
+			e.takeReading(debugReading{OK: true, Verified: true, Pos: beltOrigin, whole: true}, c.t)
+		}
+		return e.overlay()
+	}
+	if menu(1); e.shard != nyxShard {
+		t.Fatal("once is not enough")
+	}
+	if v := menu(3); e.shard != "" || !v.Hidden || v.Status != "Не в игре" {
 		t.Fatalf("%q %q", e.shard, v.Status)
 	}
-	c.t = c.t.Add(leftAfter + time.Second)
-	e.takeReading(debugReading{}, c.t)
-	if v := e.overlay(); e.shard != "" || v.Status != "Нет координат: r_DisplayInfo 2" {
-		t.Fatal("the next shard may be another")
+	c.t = c.t.Add(time.Minute)
+	if v := e.overlay(); v.Status != "Нет координат: r_DisplayInfo 2" {
+		t.Fatalf("%q", v.Status)
 	}
 	e.endGame()
 	if e.unsure(nyxShard) {
