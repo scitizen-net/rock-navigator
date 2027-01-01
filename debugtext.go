@@ -75,6 +75,9 @@ func makeGlyph(face font.Face, size, advance float64, text string, frac float64)
 	n := len([]rune(text))
 	rise := int(math.Ceil(size * 0.78))
 	w, h := int(math.Ceil(float64(n)*advance))+2, rise+int(math.Ceil(size*0.25))+1
+	if text == "_" { // too faint beside the edge of the next character
+		w -= 2
+	}
 	ink := drawText(face, advance, text, frac, w, h, rise)
 	g := glyph{w: w, h: h, v: make([]float32, w*h)}
 	const back = 0.3
@@ -142,7 +145,7 @@ func glyphsFor(size, step float64) *glyphSet {
 	for _, r := range debugAlphabet {
 		s.chars[r] = build(string(r))
 	}
-	for _, w := range []string{"Pos:", "CamDir:", "location", "ShardId:"} {
+	for _, w := range []string{"Pos:", "CamDir:", "location", "ShardId:", "VRAM(MB):", "Renderer", "Reflections:"} {
 		s.words[w] = build(w)
 	}
 	glyphSets[key] = s
@@ -308,6 +311,7 @@ type debugReading struct {
 	viewRow  int      // where CamDir is printed; 0 when it is not
 	shard    string   // "" when it is not printed or not clear
 	shardRow int
+	printed  bool // any row of r_DisplayInfo is there
 }
 
 func zoneName(s string) string {
@@ -359,6 +363,14 @@ func parsePosition(s string) (vec3, bool) {
 }
 
 var debugSizes = []float64{11, 12, 13, 14, 15, 16, 18, 20, 22}
+
+// textPrinted looks for the rows that are there outside of a game too.
+func textPrinted(img *image.RGBA, size float64) bool {
+	g := whiteness(img)
+	return len(glyphsFor(size, narrowStep).find(&g, "VRAM(MB):")) > 0 ||
+		len(glyphsFor(size, narrowStep).find(&g, "Renderer")) > 0 ||
+		len(glyphsFor(size, wideStep).find(&g, "Reflections:")) > 0
+}
 
 func readDebugText(img *image.RGBA, size float64, all bool) debugReading {
 	g := whiteness(img)

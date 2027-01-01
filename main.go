@@ -13,7 +13,7 @@ import (
 
 var errOldRuns = told("SCN Agent ещё запущен. Закрой его и запусти Rock Navigator ещё раз.")
 
-const appVersion = "1.0.3"
+const appVersion = "1.0.4"
 
 var (
 	logMu   sync.Mutex

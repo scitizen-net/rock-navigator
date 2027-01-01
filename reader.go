@@ -16,6 +16,8 @@ type screenReader struct {
 
 	size      float64 // font size of the r_DisplayInfo text
 	sizeTry   int
+	textTry   int
+	lastText  time.Time
 	misses    int
 	lastAll   time.Time
 	bottom    int // rows with positions end here
@@ -54,6 +56,7 @@ const (
 	scanEvery     = 350 * time.Millisecond
 	searchEvery   = 1500 * time.Millisecond
 	allEvery      = 3 * time.Second
+	textEvery     = 2 * time.Second
 	rushing       = 500.0 // m/s
 )
 
@@ -129,6 +132,17 @@ func (s *screenReader) readText(img *image.RGBA, at time.Time) debugReading {
 			if try := readDebugText(img, other, true); try.OK {
 				s.size, s.misses, s.bottom, s.viewRow, s.shardRow, r = other, 0, try.bottom, try.viewRow, try.shardRow, try
 			}
+		}
+	}
+	if !r.OK && at.Sub(s.lastText) >= textEvery {
+		s.lastText = at
+		for _, size := range []float64{s.size, debugSizes[s.textTry%len(debugSizes)]} {
+			if r.printed = r.printed || textPrinted(img, size); r.printed {
+				break
+			}
+		}
+		if !r.printed {
+			s.textTry++
 		}
 	}
 	if r.OK && !s.gate.lets(r.Pos, at) {

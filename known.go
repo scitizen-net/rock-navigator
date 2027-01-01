@@ -160,7 +160,7 @@ func (e *engine) takeLabel(l rockLabel, w, h float64, at time.Time) {
 
 func (e *engine) recorded(ore string, way vec3, distance float64) bool {
 	for _, m := range e.db.Maps {
-		if e.foreign(m.Shard) {
+		if e.elsewhere(m.Shard) {
 			continue
 		}
 		for _, r := range m.Rocks {

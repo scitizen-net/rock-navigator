@@ -24,6 +24,9 @@ type engine struct {
 	now func() time.Time
 
 	system, zone, shard  string
+	playing              bool
+	printedAt            time.Time  // when any text of r_DisplayInfo was last seen
+	goneFrom             time.Time  // since when no coordinates are seen
 	known                *knownMark // beside what the scanner names
 	shardRead            string     // the last reading, how many like it and since when
 	shardReads           int
@@ -163,6 +166,16 @@ func (e *engine) takeReading(r debugReading, at time.Time) bool {
 	defer e.mu.Unlock()
 	if len(r.Lines) >= len(e.lines) || r.Place != "" || !r.OK {
 		e.lines = r.Lines
+	}
+	if r.printed || r.OK {
+		e.printedAt = at
+	}
+	if r.OK {
+		e.goneFrom = time.Time{}
+	} else if e.goneFrom.IsZero() {
+		e.goneFrom = at
+	} else if e.shard != "" && at.Sub(e.goneFrom) > leftAfter {
+		e.forgetShard()
 	}
 	e.readSystem(systemName(r.Place))
 	if r.shardRow > 0 && e.shardAsked.IsZero() {
@@ -306,6 +319,11 @@ func (e *engine) havePosition() bool {
 	return !e.posAt.IsZero() && e.now().Sub(e.posAt) < 5*time.Second
 }
 
+// printed: r_DisplayInfo is on.
+func (e *engine) printed() bool {
+	return !e.printedAt.IsZero() && e.now().Sub(e.printedAt) < 5*time.Second
+}
+
 func (e *engine) lastPlace() (vec3, error) {
 	if e.havePosition() || !e.posAt.IsZero() && !e.moving && e.now().Sub(e.posAt) < 15*time.Minute {
 		return e.pos, nil
@@ -360,7 +378,7 @@ func (e *engine) mapNear(p vec3) *place {
 	var best *place
 	limit := math.Inf(1)
 	for _, m := range e.db.Maps {
-		if box, ok := m.box(); !ok || e.foreign(m.Shard) || !box.takes(p, e.db.Settings.MapSize) {
+		if box, ok := m.box(); !ok || e.elsewhere(m.Shard) || !box.takes(p, e.db.Settings.MapSize) {
 			continue
 		}
 		for _, r := range m.Rocks {
@@ -381,7 +399,9 @@ func (e *engine) selectMap() {
 	id := 0
 	if m != nil {
 		id = m.ID
-	} else if c := e.current(); c != nil && len(c.Rocks) == 0 && !e.foreign(c.Shard) {
+	} else if c := e.current(); c != nil && e.unsure(c.Shard) {
+		return
+	} else if c != nil && len(c.Rocks) == 0 && !e.foreign(c.Shard) {
 		id = c.ID // an empty map waits for its first rock
 	}
 	if e.pinned {
@@ -404,7 +424,7 @@ func (e *engine) mapHere(p vec3) *place {
 		}
 		return m
 	}
-	if c := e.current(); c != nil && len(c.Rocks) == 0 && !e.foreign(c.Shard) {
+	if c := e.current(); c != nil && len(c.Rocks) == 0 && !e.elsewhere(c.Shard) {
 		return c
 	}
 	m := e.addMap("")

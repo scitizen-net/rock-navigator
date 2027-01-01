@@ -99,6 +99,8 @@ func (p *program) watchGame() {
 		g := findGame()
 		if g.path != "" && p.currentGame().path == "" {
 			p.engine.newGame()
+		} else if g.path == "" && p.currentGame().path != "" {
+			p.engine.endGame()
 		}
 		p.mu.Lock()
 		p.game = g

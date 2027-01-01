@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"os"
 	"path/filepath"
 	"strings"
@@ -135,5 +136,60 @@ func TestShardFromTheScreen(t *testing.T) {
 	}
 	if read("", 4); e.shardComes(c.t) {
 		t.Fatal("waits for ever")
+	}
+}
+
+func TestReadsShardWithZero(t *testing.T) {
+	g := whiteness(loadPNG(t, "shard-zero.png"))
+	if s, _ := readShard(&g, 11); s != "pub_use1b_13459838_025" {
+		t.Fatalf("%q", s)
+	}
+}
+
+func TestNoMapBeforeTheShardIsKnown(t *testing.T) {
+	e, c, _ := testEngine(t)
+	nyx := e.mapID
+	e.newGame()
+	c.step(e, beltOrigin, "NyxStar")
+	if v := e.overlay(); !v.Hidden || v.Plan.Cube != nil {
+		t.Fatal("it may be the map of another shard")
+	}
+	if e.mapNear(beltOrigin) != nil || e.mapID != nyx {
+		t.Fatal("no map can be chosen yet")
+	}
+	e.setShard("pub_use1b_13459838_040")
+	c.step(e, beltOrigin, "NyxStar")
+	if e.current() != nil {
+		t.Fatal("the map of another shard is shown")
+	}
+	e.newGame()
+	e.setShard(nyxShard)
+	c.step(e, beltOrigin, "NyxStar")
+	if v := e.overlay(); e.mapID != nyx || v.Hidden || v.Plan.Cube == nil {
+		t.Fatal("this shard's map must open")
+	}
+	c.t = c.t.Add(time.Minute)
+	e.takeReading(debugReading{printed: true}, c.t)
+	if v := e.overlay(); e.shard != nyxShard || !v.Hidden || v.Status != "Не в игре" {
+		t.Fatalf("%q %q", e.shard, v.Status)
+	}
+	c.t = c.t.Add(leftAfter + time.Second)
+	e.takeReading(debugReading{}, c.t)
+	if v := e.overlay(); e.shard != "" || v.Status != "Нет координат: r_DisplayInfo 2" {
+		t.Fatal("the next shard may be another")
+	}
+	e.endGame()
+	if e.unsure(nyxShard) {
+		t.Fatal("without the game every map can be looked at")
+	}
+}
+
+func TestDisplayInfoIsOn(t *testing.T) {
+	img := loadPNG(t, "debug-5.0-3440x1440.png")
+	if !textPrinted(img, 11) {
+		t.Fatal("its rows are there")
+	}
+	if textPrinted(image.NewRGBA(image.Rect(0, 0, 600, 300)), 11) {
+		t.Fatal("nothing is there")
 	}
 }

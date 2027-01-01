@@ -98,6 +98,7 @@ func TestSearchIsShownInTheGame(t *testing.T) {
 		e.db.Maps[0].Rocks = append(e.db.Maps[0].Rocks, r)
 	}
 	e.mapID, e.db.Seq = 1, 100
+	e.setShard("here")
 	c.step(e, vec3{0, 2000, 0}, "NyxStar")
 	shown := func() (out []string) {
 		for _, s := range e.overlay().Plan.Stops {

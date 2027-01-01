@@ -228,6 +228,7 @@ type overlayView struct {
 	Leafs    [][]int     // the order of the list while it is gone through
 
 	Foreign bool // the open map belongs to another shard
+	Hidden  bool // no place or no shard: no map
 }
 
 func (e *engine) overlay() overlayView {
@@ -238,6 +239,15 @@ func (e *engine) overlay() overlayView {
 	v := overlayView{Guide: e.guidance(), Plan: &p, Now: e.now(), Status: e.statusText(), Aim: -1}
 	if e.now().Sub(e.leafAt) <= leafLasts {
 		v.Leafs = e.leafs
+	}
+	if v.Wide = mapWidth; e.narrow > 0 && !e.rushing() {
+		v.Wide = e.narrow
+	}
+	if !e.havePosition() || e.shard == "" {
+		v.Plan, v.Guide, v.Hidden = &plan{}, guide{}, true
+		e.showScan(&v)
+		v.Note = e.noteNow()
+		return v
 	}
 	if m := e.current(); m != nil && e.foreign(m.Shard) {
 		// Opened in the control panel; its rocks are not here.
@@ -261,9 +271,6 @@ func (e *engine) overlay() overlayView {
 		v.Course = &d
 	} else if e.view != nil {
 		v.Nose = &v.Look.Forward
-	}
-	if v.Wide = mapWidth; e.narrow > 0 && !e.rushing() {
-		v.Wide = e.narrow
 	}
 	v.Only = v.Guide.Active && e.byHand()
 	v.Filter = e.db.Settings.Filter.String()
@@ -451,8 +458,12 @@ func (e *engine) statusText() string {
 	switch {
 	case e.game != "":
 		return e.game
+	case !e.havePosition() && e.printed():
+		return tr("Не в игре")
 	case !e.havePosition():
 		return tr("Нет координат: r_DisplayInfo 2")
+	case e.shard == "":
+		return tr("Шард не определён")
 	case e.reader != "":
 		return e.reader
 	}
@@ -560,6 +571,9 @@ func drawMap(v overlayView, scale float64) *image.RGBA {
 	if v.Status != "" {
 		c.label(12, y, 12, false, 0, color.NRGBA{255, 205, 120, 255}, c.fit(v.Status, 12, false, wide-24))
 		y -= 20
+	}
+	if v.Hidden {
+		return c.img
 	}
 	if v.Plan.Cube == nil {
 		hint := tr("Месторождений нет")

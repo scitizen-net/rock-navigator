@@ -42,6 +42,7 @@ const (
 	shardWaits = 10 * time.Second // for the shard, before a rock is recorded without it
 	knownReads = 3                // equal readings of a shard that has a map
 	newReads   = 10               // and of one that has none
+	leftAfter  = 15 * time.Second // without coordinates: the next shard may be another
 )
 
 func (e *engine) readShardAs(shard string, at time.Time) {
@@ -71,7 +72,18 @@ func (e *engine) shardSettled() bool {
 func (e *engine) newGame() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.playing = true
+	e.forgetShard()
+}
+
+func (e *engine) forgetShard() {
 	e.shard, e.shardRead, e.shardAsked, e.cache = "", "", time.Time{}, nil
+}
+
+func (e *engine) endGame() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.playing = false
 }
 
 func (e *engine) shardComes(at time.Time) bool {
@@ -104,6 +116,15 @@ func (e *engine) changeShard(shard string) {
 // foreign: it belongs to another shard than the one the player is on.
 func (e *engine) foreign(shard string) bool {
 	return shard != "" && e.shard != "" && shard != e.shard
+}
+
+// unsure: it may be another shard, the player's one is not read yet.
+func (e *engine) unsure(shard string) bool {
+	return shard != "" && e.shard == "" && e.playing
+}
+
+func (e *engine) elsewhere(shard string) bool {
+	return e.foreign(shard) || e.unsure(shard)
 }
 
 func (e *engine) shardLabel(shard string) string {
