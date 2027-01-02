@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestSearch(t *testing.T) {
 	e, err := newEngine(t.TempDir())
@@ -19,11 +22,12 @@ func TestSearch(t *testing.T) {
 		}},
 		{ID: 2, Name: "second", Shard: "there", Rocks: []*rock{ore(20, 0, part{10, "GOLD (ORE)", 950, false})}},
 	}
+	e.mapID = 1
 	for _, c := range []struct {
 		query string
 		want  []int // rocks
 	}{
-		{"gold", []int{20, 11}}, {"GOL", []int{20, 11}}, {"gold 920", []int{20}}, {"q700", []int{20, 11, 10}}, {"700+ bex", []int{10}},
+		{"gold", []int{11}}, {"GOL", []int{11}}, {"gold 920", nil}, {"q700", []int{11, 10}}, {"700+ bex", []int{10}},
 		{"borase", []int{13}}, {"borase 1", nil}, {"inert", nil}, {"", nil}, {"  ", nil}, {"gold bexalite", nil}, {"0", nil},
 	} {
 		got := e.search(c.query)
@@ -35,8 +39,22 @@ func TestSearch(t *testing.T) {
 			t.Errorf("%q: %+v", c.query, got)
 		}
 	}
-	if g := e.search("gold"); g[1].Count != 2 || g[1].Place != "first" || g[1].Foreign || !g[0].Foreign || g[0].Away != -1 {
+	if g := e.search("gold"); g[0].Count != 2 {
 		t.Errorf("%+v", g)
+	}
+	if r := e.resources(); !slices.Equal(r, []string{"BEXALITE", "BORASE", "GOLD"}) {
+		t.Error(r)
+	}
+	e.run(command{Do: "map_open", ID: 2})
+	if g := e.search("gold"); len(g) != 1 || g[0].Rock != 20 || g[0].Away != -1 {
+		t.Errorf("%+v", g)
+	}
+	if r := e.resources(); !slices.Equal(r, []string{"GOLD"}) {
+		t.Error(r)
+	}
+	e.mapID = 0
+	if len(e.search("gold")) != 0 || len(e.resources()) != 0 {
+		t.Error("no map is chosen")
 	}
 }
 

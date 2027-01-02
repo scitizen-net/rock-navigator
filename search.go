@@ -9,9 +9,6 @@ import (
 
 // found is one resource of one deposit that the player looks for.
 type found struct {
-	Map     int     `json:"map"`
-	Place   string  `json:"place"`
-	Foreign bool    `json:"foreign"` // on another shard
 	Name    string  `json:"name"`
 	Quality int     `json:"quality"`        // the best of it
 	Count   int     `json:"count"`          // rocks that have it
@@ -57,7 +54,7 @@ func (w wish) takes(name string, quality int, mass float64) bool {
 	return (w.mass == 0 || mass > 0 && mass <= w.mass) && quality >= w.least && !slices.ContainsFunc(w.words, func(x string) bool { return !strings.Contains(name, x) })
 }
 
-// search looks through the deposits of all maps. The best come first.
+// search looks through the deposits of the chosen map. The best come first.
 func (e *engine) search(query string) []found {
 	look := lookFor(query)
 	out := []found{}
@@ -66,35 +63,37 @@ func (e *engine) search(query string) []found {
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	for _, m := range e.db.Maps {
-		byID := map[int]*rock{}
-		for _, r := range m.Rocks {
-			byID[r.ID] = r
-		}
-		foreign := e.foreign(m.Shard)
-		for _, c := range e.deposits(m.Rocks) {
-			at := map[string]int{} // by resource, its place in out
-			for _, id := range c.Rocks {
-				for name, q := range byID[id].resources() {
-					if !look.takes(name, q, byID[id].Mass) {
-						continue
+	m := e.current()
+	if m == nil {
+		return out
+	}
+	byID := map[int]*rock{}
+	for _, r := range m.Rocks {
+		byID[r.ID] = r
+	}
+	foreign := e.foreign(m.Shard)
+	for _, c := range e.deposits(m.Rocks) {
+		at := map[string]int{} // by resource, its place in out
+		for _, id := range c.Rocks {
+			for name, q := range byID[id].resources() {
+				if !look.takes(name, q, byID[id].Mass) {
+					continue
+				}
+				i, ok := at[name]
+				if !ok {
+					i = len(out)
+					at[name] = i
+					f := found{Name: name, Quality: -1, Away: -1}
+					if e.havePosition() && !foreign {
+						f.Away = c.Pos.distance(e.pos)
 					}
-					i, ok := at[name]
-					if !ok {
-						i = len(out)
-						at[name] = i
-						f := found{Map: m.ID, Place: m.Name, Foreign: foreign, Name: name, Quality: -1, Away: -1}
-						if e.havePosition() && !foreign {
-							f.Away = c.Pos.distance(e.pos)
-						}
-						out = append(out, f)
-					}
-					out[i].Count++
-					if mass := byID[id].Mass; look.mass > 0 && mass > out[i].Mass {
-						out[i].Quality, out[i].Rock, out[i].Mass = q, id, mass
-					} else if look.mass == 0 && q > out[i].Quality {
-						out[i].Quality, out[i].Rock = q, id
-					}
+					out = append(out, f)
+				}
+				out[i].Count++
+				if mass := byID[id].Mass; look.mass > 0 && mass > out[i].Mass {
+					out[i].Quality, out[i].Rock, out[i].Mass = q, id, mass
+				} else if look.mass == 0 && q > out[i].Quality {
+					out[i].Quality, out[i].Rock = q, id
 				}
 			}
 		}

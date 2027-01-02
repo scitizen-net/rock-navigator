@@ -72,7 +72,7 @@ func (e *engine) setFind(query string) {
 
 // checkFilter drops an ore that no deposit has any more.
 func (e *engine) checkFilter() {
-	if f := e.db.Settings.Filter; f.Ore != "" && !slices.Contains(e.allResources(), f.Ore) {
+	if f := e.db.Settings.Filter; f.Ore != "" && !slices.Contains(resourcesOf(e.db.Maps...), f.Ore) {
 		f.Ore = ""
 		e.setFilter(f)
 	}
@@ -122,10 +122,17 @@ func (e *engine) wantedTitle(m *place, ids []int) (title string, quality []int) 
 	return strings.Join(names, ", "), quality
 }
 
-// allResources are those of every map, for the choice.
-func (e *engine) allResources() []string {
+// resources are those of the chosen map, for the choice.
+func (e *engine) resources() []string {
+	if m := e.current(); m != nil {
+		return resourcesOf(m)
+	}
+	return []string{}
+}
+
+func resourcesOf(maps ...*place) []string {
 	seen := map[string]int{}
-	for _, m := range e.db.Maps {
+	for _, m := range maps {
 		for _, r := range m.Rocks {
 			for name := range r.resources() {
 				seen[name]++

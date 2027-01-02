@@ -45,7 +45,7 @@ func TestFilter(t *testing.T) {
 		}
 		e.overlay()
 	}
-	if got := e.allResources(); !slices.Equal(got, []string{"BEXALITE", "BORASE", "GOLD"}) {
+	if got := e.resources(); !slices.Equal(got, []string{"BEXALITE", "BORASE", "GOLD"}) {
 		t.Error(got)
 	}
 	e.run(command{Do: "filter"})

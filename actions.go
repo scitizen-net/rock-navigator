@@ -34,7 +34,7 @@ type state struct {
 	Routing    bool        `json:"routing"`
 	ToBase     bool        `json:"to_base"`
 	Settings   settings    `json:"settings"`
-	Resources  []string    `json:"resources"` // of all maps
+	Resources  []string    `json:"resources"` // of the chosen map
 	Find       string      `json:"find"`      // what is searched for
 	Error      string      `json:"error"`
 	Language   string      `json:"language"`
@@ -59,7 +59,7 @@ func (e *engine) snapshot() ([]byte, error) {
 	defer e.mu.Unlock()
 	s := state{Version: appVersion, Now: e.now(), Status: e.statusText(), System: e.system, Zone: e.zone, Shard: e.shardLabel(e.shard), ShardID: e.shard,
 		View: e.view, Lines: e.lines, MapID: e.mapID, Plan: e.plan(), Base: e.base(), Guide: e.guidance(),
-		Guiding: e.guiding, Routing: e.routing(), ToBase: e.toBase, Settings: e.db.Settings, Resources: e.allResources(), Find: e.db.Settings.Filter.Find, Error: e.saveErr, Language: currentLanguage(), Update: newVersion()}
+		Guiding: e.guiding, Routing: e.routing(), ToBase: e.toBase, Settings: e.db.Settings, Resources: e.resources(), Find: e.db.Settings.Filter.Find, Error: e.saveErr, Language: currentLanguage(), Update: newVersion()}
 	if e.havePosition() {
 		s.Position, s.AgeSeconds = &e.pos, e.now().Sub(e.posAt).Seconds()
 	}

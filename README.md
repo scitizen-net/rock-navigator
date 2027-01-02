@@ -19,7 +19,7 @@ A map of rocks for miners in Star Citizen (Windows and Linux). [По-русск�
 
 An arrow at the border of the brackets, the brackets themselves and a green circle lead to the chosen deposit. There are none closer than 3 km. Colours: green, on course; yellow, drifting off; red, moving away.
 
-The search in the window takes a resource, the least quality and the greatest mass: `bexalite 700 20000`. What is found is also what the game's map, the list and the route show. When a key can do nothing, the reason is shown over the game.
+The search in the window looks through the chosen map and takes a resource, the least quality and the greatest mass: `bexalite 700 20000`. What is found is also what the game's map, the list and the route show. When a key can do nothing, the reason is shown over the game.
 
 The rocks are kept in `%LOCALAPPDATA%\RockNavigator`, on Linux in `~/.local/share/rock-navigator`. Before a map is cleared, a copy of the base goes to the folder `backup`. The data of SCN Agent moves there at the first start.
 

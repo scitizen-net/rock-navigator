@@ -107,12 +107,12 @@ const byId=id=>(S.rocks||[]).find(r=>r.id==id)
 const label=r=>r.name||r.tag||T('Точка')
 function best(r){return(r.parts||[]).filter(p=>p.percent>0&&p.name&&!/inert/i.test(p.name)).sort((a,b)=>b.percent-a.percent).map(p=>p.name.replace(/ \((RAW|ORE)\)/i,'')+' '+(p.about?'≈ ':'')+num(p.percent,' %')).join(', ')}
 function rockRow(r){return el('button',{class:'rock'+(picked==r.id?' on':''),onclick:()=>openRock(r.id)},el('span',{textContent:label(r)}),el('span',{textContent:r.scu>=0?num(r.scu,' SCU'):r.mass>=0?num(r.mass,T(' кг')):''}),el('small',{textContent:[best(r),r.note].filter(Boolean).join(' · ')}))}
-// What is searched for, on all maps; without it the right side is that of the open map.
+// What is searched for; without it the right side is that of the open map.
 let asked=0
 async function find(){const q=$('find').value.trim(),n=++asked;if(!q){hits=null;side();return}
  try{const r=await (await fetch('/api/search?q='+encodeURIComponent(q))).json();if(n==asked){hits=r;side()}}catch(e){}}
-const hitRow=h=>el('button',{class:'rock'+(picked==h.rock?' on':''),onclick:async()=>{if(h.map==S.map_id||await act('map_open',{id:h.map}))openRock(h.rock)}},
- el('span',{class:'hit'},el('i',{style:'background:'+qColor({quality:[h.quality]})}),h.name+(h.quality>0?' Q'+h.quality:'')+(h.count>1?' ×'+h.count:'')),el('span',{textContent:h.away>=0?far(h.away):''}),el('small',{textContent:(h.mass?num(h.mass,T(' кг'))+' · ':'')+h.place+(h.foreign?' · '+T('другой шард'):'')}))
+const hitRow=h=>el('button',{class:'rock'+(picked==h.rock?' on':''),onclick:()=>openRock(h.rock)},
+ el('span',{class:'hit'},el('i',{style:'background:'+qColor({quality:[h.quality]})}),h.name+(h.quality>0?' Q'+h.quality:'')+(h.count>1?' ×'+h.count:'')),el('span',{textContent:h.away>=0?far(h.away):''}),h.mass?el('small',{textContent:num(h.mass,T(' кг'))}):null)
 function side(){if(hits){$('side').replaceChildren(el('h2',{textContent:hits.length?T('Найдено ')+hits.length:T('Ничего не найдено'),style:'margin:0 0 10px'}),hits.length?el('div',{class:'stop'},...hits.map(hitRow)):'');return}
  const p=S.plan||{},out=[]
  const stops=p.stops||[]

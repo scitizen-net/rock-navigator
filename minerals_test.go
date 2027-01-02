@@ -40,12 +40,12 @@ func TestNamesRecordedBefore(t *testing.T) {
 		t.Fatal("filter by a name that is gone")
 	}
 	// The list follows what is deleted; a filter by it goes too.
-	list := e.allResources()
+	list := e.resources()
 	if !slices.Contains(list, "GOLD") || !slices.Contains(list, "TUNGSTEN") || slices.Contains(list, "") {
 		t.Fatal(list)
 	}
 	e.run(command{Do: "filter", Text: "GOLD"})
-	if e.run(command{Do: "delete", ID: 3}); slices.Contains(e.allResources(), "GOLD") || e.db.Settings.Filter.Ore != "" || len(e.plan().Stops) != 2 {
-		t.Fatal(e.allResources(), e.db.Settings.Filter)
+	if e.run(command{Do: "delete", ID: 3}); slices.Contains(e.resources(), "GOLD") || e.db.Settings.Filter.Ore != "" || len(e.plan().Stops) != 2 {
+		t.Fatal(e.resources(), e.db.Settings.Filter)
 	}
 }
